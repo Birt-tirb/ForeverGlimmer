@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: Forever Glimmer
+## Notes: Icons for quest kill targets, quest pickups and nearby interactable objects.
+## Version: 0.2.5
+## SavedVariables: ForeverGlimmerDB
+## IconTexture: Interface\AddOns\ForeverGlimmer\Art\quest
+
+Detection.lua
+Interaction.lua
+Placement.lua
+Main.lua
+Panel.lua
+Options.lua
+Minimap.lua
+NativeIcon.lua
+QuestKills.lua
+QuestPlates.lua
+QuestObjects.lua
