@@ -8,7 +8,7 @@ Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A lea
 
 ## Install
 
-CurseForge distributes the packaged addon. You can install the ZIP manually using these steps.
+Get the packaged addon from [Forever Glimmer on CurseForge](https://www.curseforge.com/wow/addons/forever-glimmer). You can install the ZIP manually using these steps.
 
 1. Download the Forever Glimmer ZIP for **WoW Forever** from CurseForge and extract it.
 2. Place the `ForeverGlimmer` folder in `World of Warcraft/_forever_/Interface/AddOns/`. Check that `ForeverGlimmer.toc` is directly inside the addon folder.
