@@ -2,9 +2,11 @@
 
 ![Forever Glimmer's seven marker icons for quests, interactions, herbs, ore, treasure, loot and fishing](docs/screenshots/00-icon-guide.png)
 
-Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A leaf marks a herb, a crystal marks ore, and a gold **!** marks quest pickups and enemies you still need to kill. The hand, chest, pouch and bobber distinguish ordinary interactions, treasure, lootable corpses and fishing targets.
+Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A leaf marks a herb, a crystal marks ore, and a gold **!** marks quest pickups, enemies you need to defeat and enemies whose tooltip identifies an item you still need to collect. The hand, chest, pouch and bobber distinguish usable world objects, treasure, lootable corpses and fishing targets.
 
 [See the markers in game](docs/screenshots/README.md)
+
+[Read the changelog](CHANGELOG.md)
 
 ## Install
 
@@ -18,7 +20,7 @@ Get the packaged addon from [Forever Glimmer on CurseForge](https://www.cursefor
 
 - Click the gold **!** on the minimap or type `/fglow` to open the settings. Drag the minimap button to move it.
 - Click **Edit** beside a category to adjust its size, height or native WoW icon visibility. **Hide WoW icons** on the main panel applies your choice to every category.
-- Enable enemy nameplates to see the quest icon on each visible creature that counts towards an unfinished kill objective. Object markers follow the target chosen by the game's Interact Key system.
+- Enable enemy nameplates to see quest markers on eligible creatures. You can keep friendly nameplates off. Glimmer only requests an interaction nameplate while it has an enabled marker for a world object or lootable corpse.
 - Use `/fglow inspect` to identify the current interaction target. Use `/fglow off` before uninstalling so Glimmer can restore the interaction settings it changed.
 
 [Full controls and detection behaviour](ForeverGlimmer/README.md)

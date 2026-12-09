@@ -94,6 +94,12 @@ local function clearMarker()
     marker:ClearAllPoints()
 end
 
+local function clearInteraction(recheckHand)
+    clearMarker()
+    provisional = recheckHand == true
+    ns.SetInteractionPlateWanted(false)
+end
+
 -- Nameplates are pooled, and some plates or their anchors can be inaccessible.
 -- A screen cue always says "Nearby"; it never claims to be the object's position.
 local function raiseOver(frame)
@@ -132,13 +138,12 @@ end
 
 local function updateMarker()
     if not loggedIn or not inWorld or not ns.db.enabled or InCombatLockdown() then
-        clearMarker()
+        clearInteraction()
         return
     end
     local key, plate = ns.Detect()
     if not labels[key] or not ns.db.categories[key] then
-        clearMarker()
-        provisional = key == "interact"
+        clearInteraction(key == "interact")
         return
     end
     provisional = key == "interact"
@@ -165,6 +170,9 @@ local function updateMarker()
     marker:SetAlpha(ns.db.opacity / 100)
     marker:Show()
     syncNativeIcon()
+    -- A living NPC never reaches this point. Borrow the shared interaction
+    -- plate only for a world object or a lootable corpse with its marker on.
+    ns.SetInteractionPlateWanted(true)
 end
 
 -- Quest events can settle on the next frame or after a journal data load.
@@ -226,7 +234,7 @@ end
 local function refreshTarget()
     if not loggedIn or not inWorld or not ns.db.enabled or InCombatLockdown() then
         events:SetScript("OnUpdate", nil)
-        clearMarker()
+        clearInteraction()
         return
     end
     probeAge, lastIdentity = 0, ns.TargetIdentity()
@@ -355,7 +363,7 @@ events:SetScript("OnEvent", function(self, event, unit)
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_LEAVING_WORLD" then
         if event == "PLAYER_LEAVING_WORLD" then inWorld = false end
         self:SetScript("OnUpdate", nil)
-        clearMarker()
+        clearInteraction()
     elseif event == "PLAYER_REGEN_ENABLED" then
         ns.RecoverNativeIcon()
         ns.ApplyDeferredInteraction()

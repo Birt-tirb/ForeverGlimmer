@@ -3,6 +3,10 @@ local byID, byTitle, killNames, checked = {}, {}, {}, {}
 local incompleteLog = false
 local pendingData = {}
 local requested = {}
+-- Feathers for Binding's first objective is 20 Pristine Shriekling Feathers
+-- (item 265140), dropped by Shadowgale Shrieklings (creature 256092).
+local featherQuest = 94486
+local needsFeathers = false
 
 local function restricted(value)
     return (issecretvalue and issecretvalue(value))
@@ -17,7 +21,8 @@ end
 
 local function plain(text)
     if restricted(text) or type(text) ~= "string" then return end
-    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[%w_]+:", ""):gsub("|r", "")
+        :gsub("|H.-|h%[(.-)%]|h", "%1"):gsub("|H.-|h(.-)|h", "%1")
         :gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("%s+", " ")
         :match("^%s*(.-)%s*$")
     if text ~= "" then return text:lower() end
@@ -27,10 +32,14 @@ end
 local function objectiveKey(text)
     local key = plain(text)
     if not key then return end
-    key = key:gsub("^%s*[-:]?%s*%d+%s*/%s*%d+%s*[:%-]?%s*", "")
-        :gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "")
-        :gsub("^%-%s+", "")
-    if key ~= "" then return key end
+    key = key:gsub("^%-%s*", "")
+    local have, need, name = key:match("^(%d+)%s*/%s*(%d+)%s*[:%-]?%s*(.*)$")
+    if not name then
+        name, have, need = key:match("^(.-)%s*:?%s*(%d+)%s*/%s*(%d+)$")
+    end
+    key = name or key
+    local complete = need ~= nil and tonumber(need) > 0 and tonumber(have) >= tonumber(need)
+    return key ~= "" and key or nil, complete
 end
 
 -- Use the client's translated kill wording, including positional format
@@ -80,8 +89,8 @@ local function scriptedCredit(key)
 end
 
 local function incomplete(done, have, need)
-    if restricted(done) or restricted(have) or restricted(need) or done then return false end
-    return not (type(need) == "number" and need > 0 and type(have) == "number" and have >= need)
+    if restricted(done) or restricted(have) or restricted(need) then return nil end
+    return not done and not (type(need) == "number" and need > 0 and type(have) == "number" and have >= need)
 end
 
 local function cacheQuest(info, fromTooltip)
@@ -105,30 +114,36 @@ local function cacheQuest(info, fromTooltip)
     end
     pendingData[id] = nil
     ns.CacheQuestObjects(info, objectives)
-    local monster = Enum and Enum.QuestObjectiveType and Enum.QuestObjectiveType.Monster or 0
+    local types = Enum and Enum.QuestObjectiveType or {}
+    local monster, item = types.Monster or 0, types.Item or 1
     local matches = {}
-    for _, obj in ipairs(objectives) do
+    for slot, obj in ipairs(objectives) do
         if not restricted(obj) and type(obj) == "table" and not restricted(obj.type)
-            and not restricted(obj.objectiveType) then
+            and not restricted(obj.objectiveType) and incomplete(obj.finished, obj.numFulfilled, obj.numRequired) then
             local kind, exact = obj.type, obj.objectiveType
-            if (kind == "monster" or (kind == nil and exact == monster))
+            local isKill = (kind == "monster" or (kind == nil and exact == monster))
                 and (exact == nil or exact == monster)
-                and incomplete(obj.finished, obj.numFulfilled, obj.numRequired) then
-                local key = objectiveKey(obj.text)
-                if key then
+            local isItem = (kind == "item" or (kind == nil and exact == item))
+                and (exact == nil or exact == item)
+            local key, complete = objectiveKey(obj.text)
+            if id == featherQuest and slot == 1 and isItem and obj.numRequired == 20 and not complete
+                and (obj.finished == false or (type(obj.numFulfilled) == "number" and obj.numFulfilled >= 0)) then
+                needsFeathers = true
+            end
+            if key and not complete then
+                if isItem then
+                    -- The item name identifies a drop source only when the
+                    -- same objective is also on this particular mob's tooltip.
+                    matches[key] = true
+                elseif isKill then
                     local name = namedKill(key)
-                    -- Generic credits such as "Wolf pack thinned" encompass
-                    -- different creature names. Require a typed objective on
-                    -- this NPC's own tooltip to match them.
-                    if name or not scriptedCredit(key) then
-                        matches[key] = true
-                        if name then killNames[name] = true end
-                    end
+                    if name or not scriptedCredit(key) then matches[key] = true end
+                    if name then killNames[name] = true end
                 end
             end
         end
     end
-    if next(matches) then byID[id] = matches end
+    if next(matches) or (id == featherQuest and needsFeathers) then byID[id] = matches end
     local title = plain(info.title)
     if title then
         -- Duplicate localized titles must be resolved by the actual quest ID.
@@ -140,6 +155,7 @@ function ns.RefreshQuestKills()
     byID, byTitle, killNames, checked, pendingData = {}, {}, {}, {}, {}
     ns.ResetQuestObjects()
     incompleteLog = false
+    needsFeathers = false
     local log = C_QuestLog
     if not log or not log.GetNumQuestLogEntries then return end
     for id in pairs(requested) do
@@ -157,9 +173,11 @@ function ns.RefreshQuestKills()
     end
     if not restricted(total) and type(total) == "number" and seen < total then
         incompleteLog = true
-        -- A collapsed journal can omit Felix's three ground pickups from the
-        -- indexed list. Its known quest ID still supports a membership check.
-        if not checked[3361] and read(log.IsOnQuest, 3361) == true then cacheQuest({questID=3361}, true) end
+        -- These known sources can have no quest tooltip. Look up journal
+        -- membership even when their zone heading is collapsed.
+        for _, id in ipairs({3361, featherQuest}) do
+            if not checked[id] and read(log.IsOnQuest, id) == true then cacheQuest({questID=id}, true) end
+        end
     end
 end
 
@@ -201,25 +219,34 @@ local function titleObjectives(line)
     return byTitle[plain(line.leftText)]
 end
 
-local function questTooltip(lines)
+local function questTooltip(lines, knownObjectives)
     local types = Enum and Enum.TooltipDataLineType
-    if not types then return false, false end
+    if not types then return knownObjectives ~= nil, false end
     local matches, own, hadQuest = nil, true, false
     for _, line in ipairs(lines) do
-        if restricted(line) or type(line) ~= "table" or restricted(line.type) then return false, true end
-        if line.type == types.QuestTitle then
+        if restricted(line) or type(line) ~= "table" or restricted(line.type) then
+            -- We can't attribute subsequent progress until a fresh quest
+            -- title appears. Independent journal and creature-ID evidence
+            -- survives an unreadable tooltip row.
+            matches, own, hadQuest = nil, false, true
+        elseif line.type == types.QuestTitle then
             matches, own, hadQuest = titleObjectives(line), true, true
         elseif line.type == types.QuestPlayer then
             own, hadQuest = ns.IsOwnQuestTooltipPlayer(line), true
         elseif line.type == types.QuestObjective then
             hadQuest = true
-            if matches and own and incomplete(line.completed, line.numFulfilled, line.numRequired) then
-                local key = objectiveKey(line.leftText)
-                if matches[key] then return true, true end
+            if matches and own then
+                local key, complete = objectiveKey(line.leftText)
+                if matches[key] then
+                    local remaining = incomplete(line.completed, line.numFulfilled, line.numRequired)
+                    if not complete and remaining then return true, true end
+                    -- The live tooltip can finish before the journal refresh.
+                    if matches == knownObjectives and (complete or remaining == false) then knownObjectives = nil end
+                end
             end
         end
     end
-    return false, hadQuest
+    return knownObjectives ~= nil, hadQuest
 end
 
 function ns.IsQuestKillUnit(unit)
@@ -229,17 +256,25 @@ function ns.IsQuestKillUnit(unit)
         or read(UnitCanAttack, "player", unit) ~= true then return false end
     if read(UnitPlayerControlled, unit) == true or read(UnitIsGameObject, unit) == true then return false end
 
-    local name = plain(read(UnitName, unit))
-    local info = read(C_TooltipInfo and C_TooltipInfo.GetUnit, unit)
-    if type(info) == "table" then
-        if restricted(info.lines) then return false end
-        if type(info.lines) == "table" then
-            local matches, found = questTooltip(info.lines)
-            if found then return matches end
+    local knownObjectives
+    if needsFeathers then
+        local guid = read(UnitGUID, unit)
+        if type(guid) == "string" and guid:match("^Creature%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-256092%-") then
+            knownObjectives = byID[featherQuest]
         end
     end
+    local info = read(C_TooltipInfo and C_TooltipInfo.GetUnit, unit)
+    if type(info) == "table" then
+        if restricted(info.lines) then return knownObjectives ~= nil end
+        if type(info.lines) == "table" then
+            local matches, found = questTooltip(info.lines, knownObjectives)
+            if matches or found then return matches end
+        end
+    end
+    if knownObjectives then return true end
     -- An outdoor nameplate can arrive before its quest lines. Only use a
     -- complete, explicit kill name together with the client's own quest flag.
+    local name = plain(read(UnitName, unit))
     if name and killNames[name] and read(IsInInstance) == false then
         return read(C_QuestLog.UnitIsRelatedToActiveQuest, unit) == true
     end

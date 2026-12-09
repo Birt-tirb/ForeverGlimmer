@@ -164,6 +164,10 @@ if "Main.lua" in modules:
                 assert(ForeverGlimmerDB.nativeWorldtextOriginal==nil)
             """)
             checks += 1
+if "Interaction.lua" in modules and "Main.lua" in modules:
+    plates = load_addon()
+    checks += plates.execute((qa / "interaction_plate_checks.lua").read_text(encoding="utf-8"),
+                             name="@interaction_plate_checks")
 if "QuestPlates.lua" in modules and "QuestKills.lua" in modules:
     quest = load_addon((qa / "quest_mock.lua").read_text(encoding="utf-8"))
     checks += quest.execute((qa / "quest_checks.lua").read_text(encoding="utf-8"), name="@quest_checks")

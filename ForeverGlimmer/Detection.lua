@@ -352,9 +352,18 @@ end
 function ns.Detect()
     -- Forever can expose information on just one token for the same object.
     -- UnitExists can also be false for real gathering nodes.
-    local plate, alternate = currentPlate()
     local guid = read(UnitGUID, target)
+    if type(guid) == "string" and (guid:match("^Player%-")
+        or (guid:match("^Creature%-") and read(UnitIsDead, target) == false)) then
+        -- Living quest enemies are handled by QuestPlates. A pooled plate
+        -- can still describe the previous object as we turn toward an NPC.
+        return
+    end
+    local plate, alternate = currentPlate()
     local alternateGUID = alternate and read(UnitGUID, alternate)
+    if type(guid) == "string" and type(alternateGUID) == "string" and guid ~= alternateGUID then
+        plate, alternate, alternateGUID = nil, nil, nil
+    end
     local objectID = templateID(guid) or templateID(alternateGUID)
     if objectID or read(UnitIsGameObject, target) == true
         or (alternate and read(UnitIsGameObject, alternate) == true) then

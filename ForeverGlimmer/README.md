@@ -1,10 +1,10 @@
 # Forever Glimmer
 
-Version 0.2.5 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.6 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
-Glimmer also marks visible NPC nameplates with a gold **!** when the NPC counts towards an unfinished kill objective in your own quest journal. Several enemies can have the icon at once. They don't need to be targeted or moused over, and the quest can be untracked. When you finish the objective or abandon the quest, its markers clear unless another quest still requires those kills.
+Glimmer also marks visible enemies with a gold **!** when you need to defeat them or their own tooltip identifies an item you still need for a quest. In **Feathers for Binding**, Shadowgale Shrieklings are a known source. They show the quest marker even if the feather tooltip is missing. At **20/20 Pristine Shriekling Feathers**, their marker clears unless you still need those mobs for another objective. Several enemies can carry the icon at once, even for an untracked quest.
 
 Ground pickups can show the gold **!** even when WoW gives them the ordinary hand cursor. Glimmer checks the object's identity and its name against unfinished collection objectives in your journal. In **A Refugee's Quandary**, Felix's Box, Chest and Bucket of Bolts each follow their own **0/1** objective. Collecting one clears its quest marker while the other two can still show theirs.
 
@@ -29,7 +29,7 @@ To update, close WoW, extract over the existing addon folder, and relaunch. Vers
 
 | Icon | Appears for |
 | --- | --- |
-| Gold exclamation mark | A quest interaction or ground pickup, and living NPCs you still need to kill for a quest. |
+| Gold exclamation mark | A quest object, an enemy needed for a kill objective, or an enemy identified as a source of a quest item you still need. |
 | Ivory hand | Other selected world objects, including objects with too little information to classify. |
 | Green sprig | A recognised herb node. |
 | Blue crystals | A recognised ore vein or mineral deposit. |
@@ -41,7 +41,7 @@ The resource icons also cover Forever starter nodes such as Wilted Peacebloom, S
 
 The interaction icon appears as soon as WoW reports a recognised interaction target. It sits directly over WoW's interaction icon when there is room. If the selected size would cover the name or health bar, Glimmer places its icon above them. Near the top of the screen it can move below the bar. If WoW identifies an object before providing a usable nameplate, a **Nearby** cue appears below the centre of the screen until the plate becomes available. Combat hides the interaction marker.
 
-For quest enemies, enable enemy nameplates in WoW (default key **V**). The **Quest** row on the minimap panel controls the gold icon for both kills and pickups. Use **Edit** there to adjust size and height. The addon can mark enemies in combat wherever WoW supplies their quest information. Dungeon and raid nameplates can lack that information. An enemy that only drops a quest item does not get a kill marker.
+For quest enemies, enable enemy nameplates in WoW (default key **V**). **Quest** controls the gold icon for kills, item-drop sources and ground pickups. Use **Edit** to adjust its size and height. Glimmer matches the item objective on the enemy's own tooltip to your unfinished quest. If WoW withholds that information, the enemy can go unmarked. This can happen in dungeons and raids.
 
 ## Detection distance
 
@@ -60,4 +60,4 @@ Glimmer requests 60 yards for interaction reporting and object nameplates, keeps
 | `/fglow status` | Print icon settings, current marker and the game's configured interaction and object-nameplate distances. |
 | `/fglow inspect` | Show the available name, object ID and category for the current interaction target. This helps identify a node that still displays the hand. |
 
-Enabling Glimmer requests the game's Interact Key, game-object icons, interaction nameplates and the detection settings described above. Turning it off outside combat restores the values it changed if they are still under its control. Choose `/fglow off` before removing the addon. The game and other addons may also draw their own indicators.
+Enabling Glimmer requests the game's Interact Key, game-object icons and the detection settings described above. Glimmer only requests an interaction nameplate for an enabled world-object or loot marker. Approaching a vendor, trainer or other living friendly NPC leaves nameplate visibility to your own WoW settings. Turning Glimmer off outside combat restores the settings it still controls. Use `/fglow off` before removing the addon.

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Forever Glimmer
-## Notes: Icons for quest kill targets, quest pickups and nearby interactable objects.
-## Version: 0.2.5
+## Notes: Icons for quest enemies, quest item sources and nearby interactable objects.
+## Version: 0.2.6
 ## SavedVariables: ForeverGlimmerDB
 ## IconTexture: Interface\AddOns\ForeverGlimmer\Art\quest
 

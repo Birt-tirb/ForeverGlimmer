@@ -155,12 +155,13 @@ function IsLoggedIn() return true end
 C_CVar={}
 function C_CVar.GetCVar(k) return cv[k:lower()] end
 function C_CVar.SetCVar(k,v)
-    if inCombat and not (QA.combatWritableWorldtext and k:lower()=="softtargetworldtextsize") then
+    local key=k:lower()
+    if inCombat and not (QA.combatWritableWorldtext and key=="softtargetworldtextsize")
+        and not (QA.combatWritablePlate and key=="softtargetnameplateinteract") then
         QA.blockedWrites=QA.blockedWrites+1
         error("CVar write during combat")
     end
     table.insert(writes,{k,tostring(v)})
-    local key=k:lower()
     if cv[key]==nil or QA.readOnly[key] then return false end
     if QA.limits[key] then v=math.min(tonumber(v),QA.limits[key]) end
     cv[key]=tostring(v)

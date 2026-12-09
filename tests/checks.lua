@@ -50,7 +50,7 @@ if NS.SetInteractionEnabled then
         ForeverGlimmerDB={}
         NS.SetInteractionEnabled(true); eq(GetCVar("SoftTargetInteract"),"3")
         eq(GetCVar("SoftTargetIconGameObject"),"1")
-        eq(GetCVar("SoftTargetNameplateInteract"),"1")
+        eq(GetCVar("SoftTargetNameplateInteract"),"0")
         eq(GetCVar("SoftTargetInteractRange"),"60")
         eq(GetCVar("nameplateGameObjectMaxDistance"),"60")
         eq(GetCVar("SoftTargetInteractOnlyInRange"),"0")

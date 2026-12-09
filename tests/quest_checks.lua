@@ -66,9 +66,9 @@ check("grouped mob objectives and an untracked quest yield a separate icon",func
     assert(match("nameplate3") and markerFor(troll))
     assert(markerFor(first) and markerFor(second))
 end)
-check("completed sibling, unfinished item and party-only quest have no kill icon",function()
+check("a mixed quest marks the item source but skips completed siblings and party-only quests",function()
     assert(not match("nameplate4") and not markerFor(notNeeded))
-    assert(not match("nameplate6") and not markerFor(drop))
+    assert(match("nameplate6") and markerFor(drop))
     assert(not match("nameplate7") and not markerFor(party))
 end)
 check("alive, attackable NPCs only",function()
@@ -108,7 +108,7 @@ check("global and per-quest settings apply to each visible mob immediately",func
 end)
 check("plate matching uses a cached quest log",function()
     local scans=q.scans
-    for i=1,30 do assert(match("nameplate3")); assert(not match("nameplate6")) end
+    for i=1,30 do assert(match("nameplate3")); assert(match("nameplate6")) end
     assert(q.scans==scans,"journal scanned for each NPC")
 end)
 check("player and party progress on the same quest are kept distinct",function()
@@ -171,7 +171,7 @@ check("journal progress counts and scripted actions don't misclassify NPCs",func
     local entry={questID=588,title="Steady Work",objectives={
         objective("monster","Shy horses soothed: 0/5",0,5),
         objective("monster","Snow Stag slain: 4/4",4,4),
-        objective("item","Frostmane brigands slain: 0/3",0,3),
+        objective("object","Frostmane supplies recovered: 0/3",0,3),
     }}
     q.setJournal({winter,camp,entry})
     local previous=notNeeded.lines
@@ -200,6 +200,46 @@ check("completed objective clears the whole pack while another remains",function
     assert(markerFor(troll))
     wolf.finished=false; wolf.numFulfilled=1; refresh()
 end)
+check("item-only quest marks multiple species using their own objective tooltips",function()
+    local feather=objective("item","Snow Feather: 0/4",0,4)
+    local beak=objective(nil,"Bent Beak: 0/1",0,1)
+    beak.objectiveType=Enum.QuestObjectiveType and Enum.QuestObjectiveType.Item or 1
+    local entry={questID=7821,title="Winter Feathers",objectives={feather,beak}}
+    q.setJournal({entry})
+    first.lines=lines(entry,"0/4 |cffffffff|Hitem:9123::::::::|h[Snow Feather]|h|r")
+    second.lines=lines(entry,feather.text)
+    troll.lines=lines(entry,beak.text)
+    refresh()
+    assert(markerFor(first) and markerFor(second) and markerFor(troll))
+    assert(not markerFor(drop) and not markerFor(notNeeded), "unrelated mobs on other quests")
+
+    local original=first.lines
+    for _,unrelated in ipairs({{original[1]},lines(entry,feather.text,true),
+        lines(entry,"Snow Feather Pouch: 0/4"),lines(journalAbsent,feather.text)}) do
+        first.lines=unrelated
+        assert(not match("nameplate1"),"a related quest alone or a stale objective is insufficient")
+    end
+    first.lines=original
+    first.noTooltip=true
+    local previousName=first.name
+    first.name="Snow Feather"
+    assert(not match("nameplate1"),"item name and generic quest relation alone are insufficient")
+    first.name=previousName; first.noTooltip=nil
+    for _,field in ipairs({"player","playerControlled","dead"}) do
+        first[field]=true; assert(not match("nameplate1"),field); first[field]=nil
+    end
+    first.attackable=false; assert(not match("nameplate1")); first.attackable=true
+
+    second.lines={lines(entry,feather.text)[1], {type=lineType.QuestPlayer,leftText="Torin"},
+        lines(entry,feather.text)[2]}
+    refresh(); assert(markerFor(first) and not markerFor(second) and markerFor(troll))
+    second.lines=lines(entry,feather.text)
+    feather.numFulfilled=4 -- The journal has updated but the two NPC tooltip counts are stale.
+    refresh(); assert(not markerFor(first) and not markerFor(second) and markerFor(troll))
+    q.setJournal({}); refresh(); assert(not markerFor(troll))
+    first.lines=lines(winter,wolf.text); second.lines=lines(winter,wolf.text); troll.lines=lines(camp,bandit.text)
+    q.setJournal({winter,camp}); refresh()
+end)
 check("kill credit from a second independent quest keeps the same NPC marked",function()
     local extra={questID=142,title="A Second Order",objectives={objective("monster","Wolves slain: 0/4",0,4)}}
     local more=lines(extra,extra.objectives[1].text)
@@ -209,6 +249,65 @@ check("kill credit from a second independent quest keeps the same NPC marked",fu
     refresh(); assert(markerFor(first) and not markerFor(second))
     q.setJournal({winter,camp}); refresh(); assert(not markerFor(first))
     wolf.finished=false; first.lines=lines(winter,wolf.text); refresh()
+end)
+check("Feathers for Binding identifies only the confirmed Shriekling when its tooltip is empty",function()
+    local feathers=objective("item","Pristine Shriekling Feather: 19/20",19,20)
+    local feathersQuest={questID=94486,title="Feathers for Binding",objectives={feathers}}
+    local bird=q.add("nameplate11",256092,"Shadowgale Shriekling",{})
+    local lookalike=q.add("nameplate12",256093,"Shadowgale Shriekling",{})
+    bird.noTooltip=true; lookalike.noTooltip=true
+    bird.related=false; lookalike.related=false
+    q.setJournal({feathersQuest,camp}); refresh()
+    QA.fire("NAME_PLATE_UNIT_ADDED","nameplate11"); QA.fire("NAME_PLATE_UNIT_ADDED","nameplate12")
+    assert(markerFor(bird) and not markerFor(lookalike) and markerFor(troll))
+
+    bird.noTooltip=nil; bird.lines=lines(feathersQuest,"20/20 Pristine Shriekling Feather")
+    assert(not match("nameplate11"),"my newer completed tooltip wins over cached 19/20 count")
+    table.insert(bird.lines,2,{type=lineType.QuestPlayer,leftText="Torin"})
+    assert(match("nameplate11"),"another player's finished count cannot cancel my 19/20 objective")
+    bird.noTooltip=true
+    bird.attackable=false; assert(not match("nameplate11")); bird.attackable=true
+    bird.dead=true; assert(not match("nameplate11")); bird.dead=nil
+    local savedGUID=bird.guid
+    bird.guid="Player-0-256092"; assert(not match("nameplate11"))
+    bird.guid="GameObject-0-1-99-123-256092-011"; assert(not match("nameplate11"))
+    bird.guid=savedGUID
+    feathers.numFulfilled=20; refresh()
+    assert(not markerFor(bird) and markerFor(troll),"collecting the last feather must clear only this objective")
+    feathers.numFulfilled=19; feathers.text="Plume de stridulon immaculée : 19/20"
+    q.setJournal({{title="Zone",isHeader=true},camp}); q.totalQuests=2; q.collapsed={[94486]=feathersQuest}
+    refresh(); assert(markerFor(bird) and not markerFor(lookalike),"collapsed, untracked, localized quest")
+    q.totalQuests=nil; q.collapsed=nil; q.setJournal({winter,camp}); refresh()
+    assert(not markerFor(bird) and markerFor(troll),"abandoned quest")
+    q.remove("nameplate11"); q.remove("nameplate12")
+end)
+check("partly restricted feather tooltips preserve proven sources and require fresh objective attribution",function()
+    local secret={_mockSecret=true}
+    local feathers=objective("item","Pristine Shriekling Feather: 19/20",19,20)
+    local entry={questID=94486,title="Feathers for Binding",objectives={feathers}}
+    local bird=q.add("nameplate11",256092,"Shadowgale Shriekling",{})
+    local other=q.add("nameplate12",12345,"Unconfirmed bird",{})
+    q.setJournal({entry}); refresh()
+    local title, incomplete=unpack(lines(entry,"19/20 Pristine Shriekling Feather"))
+    local complete={type=lineType.QuestObjective,leftText="20/20 Pristine Shriekling Feather"}
+    for _,redacted in ipairs({secret,{type=secret}}) do
+        bird.lines={title,redacted,complete}
+        other.lines={title,redacted,incomplete}
+        assert(match("nameplate11"),"unattributed row vetoed the independently confirmed bird")
+        assert(not match("nameplate12"),"unattributed row marked an unconfirmed bird")
+        bird.lines={title,redacted,title,complete}
+        assert(not match("nameplate11"),"fresh trustworthy completion must veto cached 19/20")
+        other.lines={title,redacted,title,incomplete}
+        assert(match("nameplate12"),"fresh trustworthy incomplete row must restore attribution")
+    end
+    for _,field in ipairs({"completed","numFulfilled","numRequired"}) do
+        local row={type=lineType.QuestObjective,leftText="Pristine Shriekling Feather"}
+        row[field]=secret
+        bird.lines={title,row}; other.lines={title,row}
+        assert(match("nameplate11") and not match("nameplate12"),field)
+    end
+    q.remove("nameplate11"); q.remove("nameplate12")
+    q.setJournal({winter,camp}); refresh()
 end)
 check("abandon/turn-in removes markers from already visible nameplates",function()
     q.setJournal({camp}); refresh()
