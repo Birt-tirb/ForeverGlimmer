@@ -60,6 +60,28 @@ local function verifyCategory(expected)
     assert(ForeverGlimmerMarker.children[1]:GetTexture() == NS.IconPath(expected), "live marker didn't update")
 end
 
+for _, id in ipairs({626718, 626752}) do
+    check("Dented Chest "..id.." shows treasure before the name or tooltip loads",function()
+        selectObject(id)
+        verifyCategory("treasure")
+    end)
+end
+check("only an exact Dented Chest caption identifies an unknown chest template",function()
+    selectObject(nil,nil,"|cffffd100Dented Chest|r")
+    verifyCategory("treasure")
+    selectObject(nil,nil,"Dented Chest Key")
+    verifyCategory("interact")
+end)
+check("a required Dented Chest takes quest priority until its objective clears",function()
+    local entry = {questID=992045, title="Recover the Chest", objectives={
+        objective("object","0/1 Dented Chest",0,1)}}
+    selectObject(626752,"Dented Chest")
+    journal({felix,whelps,scripted,entry})
+    verifyCategory("quest")
+    journal(listed)
+    verifyCategory("treasure")
+end)
+
 for i, name in ipairs(names) do
     check(name.." shows the gold icon even when only its template ID is available",function()
         selectObject(ids[i],nil,nil,nil)

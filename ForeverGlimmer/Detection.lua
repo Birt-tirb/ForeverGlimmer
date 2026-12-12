@@ -7,6 +7,7 @@ local objectKinds = {
     [2850] = "treasure", [2852] = "treasure", [2857] = "treasure", -- Solid Chests
     [74448] = "treasure", [75293] = "treasure", -- Large Solid and Large Battered Chests
     [153453] = "treasure", [153454] = "treasure", -- Solid Chests
+    [626718] = "treasure", [626752] = "treasure", -- Dented Chests on Zephras Isle
     [35591] = "fish", -- Fishing Bobber
     [180682] = "fish", [180683] = "fish", -- Oily Blackmouth and Firefin Snapper schools
 }
@@ -54,6 +55,7 @@ local cursorKinds = {
 local namedKinds = {
     ["Battered Chest"] = "treasure", ["Solid Chest"] = "treasure",
     ["Large Battered Chest"] = "treasure", ["Large Solid Chest"] = "treasure",
+    ["Dented Chest"] = "treasure",
     ["Fishing Bobber"] = "fish",
 }
 local cursorKeys = {}

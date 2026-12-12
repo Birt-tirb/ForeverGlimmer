@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7 — 12 December 2026
+
+- Both Dented Chest variants on Zephras Isle now show the treasure chest icon as soon as WoW supplies the object ID. Glimmer also recognises the exact English name when the ID is unavailable.
+
 ## 0.2.6 — 9 December 2026
 
 - Friendly NPCs such as vendors and trainers no longer gain a nameplate from Glimmer when you approach. Glimmer requests an interaction nameplate only while marking a world object or a lootable corpse, and respects your own nameplate settings.
