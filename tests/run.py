@@ -164,14 +164,21 @@ if "Main.lua" in modules:
                 assert(ForeverGlimmerDB.nativeWorldtextOriginal==nil)
             """)
             checks += 1
+
+
+def suite(name, journal=False):
+    setup = (qa / "quest_mock.lua").read_text(encoding="utf-8") if journal else None
+    return load_addon(setup).execute((qa / f"{name}.lua").read_text(encoding="utf-8"), name="@" + name)
+
+
 if "Interaction.lua" in modules and "Main.lua" in modules:
-    plates = load_addon()
-    checks += plates.execute((qa / "interaction_plate_checks.lua").read_text(encoding="utf-8"),
-                             name="@interaction_plate_checks")
+    checks += suite("interaction_plate_checks")
+    checks += suite("setting_safety_checks")
+    checks += suite("marker_refresh_checks")
 if "QuestPlates.lua" in modules and "QuestKills.lua" in modules:
-    quest = load_addon((qa / "quest_mock.lua").read_text(encoding="utf-8"))
-    checks += quest.execute((qa / "quest_checks.lua").read_text(encoding="utf-8"), name="@quest_checks")
+    checks += suite("quest_checks", journal=True)
+    checks += suite("quest_refresh_checks", journal=True)
 if "QuestObjects.lua" in modules:
-    objects = load_addon((qa / "quest_mock.lua").read_text(encoding="utf-8"))
-    checks += objects.execute((qa / "object_checks.lua").read_text(encoding="utf-8"), name="@object_checks")
+    checks += suite("object_checks", journal=True)
+    checks += suite("quest_item_checks", journal=True)
 print(f"Lua 5.1 {checks} checks passed")

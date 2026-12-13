@@ -84,19 +84,19 @@ end
 
 local loggedIn, inWorld, currentCategory, currentAnchor, currentPlateUnit
 local layoutRegion, layoutPoint, layoutOffset
-local provisional = false
+local recheckAfter, pendingRefresh, unplated
 local function clearMarker()
     currentCategory, currentAnchor, currentPlateUnit = nil, nil, nil
     layoutRegion, layoutPoint, layoutOffset = nil, nil, nil
-    provisional = false
+    recheckAfter = nil
     ns.RestoreNativeIcon()
     marker:Hide()
     marker:ClearAllPoints()
 end
 
-local function clearInteraction(recheckHand)
+local function clearInteraction(recheck)
     clearMarker()
-    provisional = recheckHand == true
+    recheckAfter = recheck
     ns.SetInteractionPlateWanted(false)
 end
 
@@ -136,17 +136,52 @@ local function syncNativeIcon()
     end
 end
 
+-- A borrowed plate can be the only source of a category. Releasing it must
+-- not turn a disabled chest back into a hand and request the plate again.
+-- Capture the fallback *before* requesting a plate. While it is visible even
+-- the softinteract tooltip can carry information that vanishes on release.
+local function markerCategory()
+    local key, plate, name = ns.Detect()
+    if unplated and ns.TargetIdentity() ~= unplated.identity then unplated = nil end
+    if unplated and unplated.hidden then
+        if ns.db.categories[unplated.hidden] then
+            unplated.hidden = nil
+        elseif not plate and key == unplated.key and name == unplated.name then
+            return unplated.hidden
+        elseif key and key ~= unplated.hidden then
+            unplated = nil
+        end
+    end
+    if not plate and key and ns.db.categories[key] then
+        unplated = {key=key, name=name, identity=ns.TargetIdentity()}
+    elseif plate and key and key ~= "interact" and not ns.db.categories[key] then
+        if not unplated then
+            local fallback, _, fallbackName = ns.Detect(true)
+            if fallback and fallback ~= key then
+                unplated = {key=fallback, name=fallbackName, identity=ns.TargetIdentity()}
+            end
+        end
+        if unplated and not unplated.hidden and key ~= unplated.key then
+            unplated.hidden, unplated.released = key, GetTime()
+        end
+    end
+    return key, plate
+end
+
 local function updateMarker()
     if not loggedIn or not inWorld or not ns.db.enabled or InCombatLockdown() then
+        unplated = nil
         clearInteraction()
         return
     end
-    local key, plate = ns.Detect()
+    local key, plate = markerCategory()
+    -- The selected object's name, tooltip or loot status can change without
+    -- its GUID changing. Keep checking just this target, even if filtered.
+    local interval = key == "interact" and 0.30 or key == "loot" and 0.50 or 1.50
     if not labels[key] or not ns.db.categories[key] then
-        clearInteraction(key == "interact")
+        clearInteraction(key and interval)
         return
     end
-    provisional = key == "interact"
     local anchor, plateUnit
     if plate then
         local succeeded, attached, unit = pcall(attachToPlate, plate, key)
@@ -163,6 +198,7 @@ local function updateMarker()
     else
         nearby:Hide()
     end
+    recheckAfter = anchor and interval or math.min(interval, 0.5)
     if key ~= currentCategory then icon:SetTexture(ns.IconPath(key)) end
     currentCategory, currentAnchor, currentPlateUnit = key, anchor, plateUnit
     local size = ns.GetIconSize(key)
@@ -177,13 +213,17 @@ end
 
 -- Quest events can settle on the next frame or after a journal data load.
 -- Reclassify the object already in front of the player after the cache changes.
-ns.RefreshInteractionMarker = updateMarker
+function ns.RefreshInteractionMarker()
+    if unplated and unplated.hidden == "quest" then unplated = nil end
+    updateMarker()
+end
 
 -- Object type, quest information and an anchor can arrive on different frames.
 local retryTimes = { 0.05, 0.15, 0.35, 0.75 }
 local age, nextRetry, probeAge, lastIdentity = 0, nil, 0, false
 local layoutAge, classificationAge = 0, 0
 local function beginTarget()
+    pendingRefresh = nil
     age, nextRetry, layoutAge, classificationAge = 0, 1, 0, 0
     updateMarker()
 end
@@ -199,6 +239,12 @@ local function watchTarget(_, elapsed)
             return
         end
     end
+    if pendingRefresh then
+        pendingRefresh = nil
+        classificationAge = 0
+        updateMarker()
+        return
+    end
     if nextRetry then
         age = age + elapsed
         if age >= retryTimes[nextRetry] then
@@ -209,11 +255,9 @@ local function watchTarget(_, elapsed)
             updateMarker()
         end
     else
-        -- A node initially shown as a hand may disclose its profession only
-        -- when the player gets closer, well after the initial target event.
-        if provisional then
+        if recheckAfter then
             classificationAge = classificationAge + elapsed
-            if classificationAge >= 0.3 then
+            if classificationAge >= recheckAfter then
                 classificationAge = 0
                 updateMarker()
                 return
@@ -234,6 +278,7 @@ end
 local function refreshTarget()
     if not loggedIn or not inWorld or not ns.db.enabled or InCombatLockdown() then
         events:SetScript("OnUpdate", nil)
+        unplated = nil
         clearInteraction()
         return
     end
@@ -362,6 +407,7 @@ events:SetScript("OnEvent", function(self, event, unit)
         ns.RestoreInteraction()
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_LEAVING_WORLD" then
         if event == "PLAYER_LEAVING_WORLD" then inWorld = false end
+        unplated = nil
         self:SetScript("OnUpdate", nil)
         clearInteraction()
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -372,18 +418,29 @@ events:SetScript("OnEvent", function(self, event, unit)
         inWorld = true
         refreshTarget()
     elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
+        -- Without a GUID two consecutive objects may look identical. Keep
+        -- the suppression only through the plate write and its queued event.
+        if unplated and type(unplated.identity) ~= "string" and unplated.hidden
+            and GetTime() - unplated.released > 0.15 then unplated = nil end
         refreshTarget()
-    elseif event == "NAME_PLATE_UNIT_ADDED" then
-        if not currentAnchor then refreshTarget() end
+    elseif event == "NAME_PLATE_UNIT_ADDED" or event == "UNIT_NAME_UPDATE" then
+        if (event == "UNIT_NAME_UPDATE" or not currentAnchor) and not pendingRefresh
+            and loggedIn and inWorld and ns.db.enabled and not InCombatLockdown()
+            and ns.IsInteractionUnit(unit) then pendingRefresh = true end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        if not currentAnchor then return end
         -- The old plate can be handed to another object on the same frame.
         if currentPlateUnit and not (issecretvalue and issecretvalue(unit)) and currentPlateUnit ~= unit then return end
         if currentAnchor then clearMarker() end
         -- During the removal event the old, pooled plate can still be resolvable.
         -- Recheck next frame after the client has released its association.
         age, nextRetry = 0, 1
-    else
-        if loggedIn and inWorld and ns.db.enabled and not InCombatLockdown() then updateMarker() end
+    elseif event == "LOOT_CLOSED" and currentCategory == "loot" then
+        beginTarget()
+    elseif event == "QUEST_LOG_UPDATE" and currentCategory then
+        -- Reconcile the live tooltip immediately. QuestPlates handles the
+        -- coalesced journal scan and rechecks after the journal settles.
+        updateMarker()
     end
 end)
 
@@ -391,7 +448,7 @@ for _, event in ipairs({
     "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD",
     "PLAYER_LEAVING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
     "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
-    "QUEST_LOG_UPDATE", "LOOT_CLOSED",
+    "UNIT_NAME_UPDATE", "QUEST_LOG_UPDATE", "LOOT_CLOSED",
 }) do
     events:RegisterEvent(event)
 end

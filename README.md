@@ -32,10 +32,11 @@ Run these commands from the repository root with Python 3. The offline checks ru
 ```sh
 python -m pip install lupa==2.8
 python tests/run.py
+python tests/package_regression.py
 python tools/package.py
 ```
 
-The packaging script reads the version from the TOC, verifies the game's install layout and icon files, and writes the installable ZIP to `dist/`. The seven bundled icons can be regenerated with the C# source in `tools/GlimmerArt.cs`.
+The packaging script takes the version and module list from the TOC and bundles those modules, the TOC, seven icons, the addon README and the MIT licence. An independent check verifies every file and its contents before the ZIP goes into `dist/`. The seven bundled icons can be regenerated with the C# source in `tools/GlimmerArt.cs`.
 
 ## License
 

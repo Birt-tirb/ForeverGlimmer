@@ -1,12 +1,12 @@
 # Forever Glimmer
 
-Version 0.2.7 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.8 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
 Glimmer also marks visible enemies with a gold **!** when you need to defeat them or their own tooltip identifies an item you still need for a quest. In **Feathers for Binding**, Shadowgale Shrieklings are a known source. They show the quest marker even if the feather tooltip is missing. At **20/20 Pristine Shriekling Feathers**, their marker clears unless you still need those mobs for another objective. Several enemies can carry the icon at once, even for an untracked quest.
 
-Ground pickups can show the gold **!** even when WoW gives them the ordinary hand cursor. Glimmer checks the object's identity and its name against unfinished collection objectives in your journal. In **A Refugee's Quandary**, Felix's Box, Chest and Bucket of Bolts each follow their own **0/1** objective. Collecting one clears its quest marker while the other two can still show theirs.
+Ground pickups can show the gold **!** even when WoW gives them the ordinary hand cursor. Glimmer checks the object's identity and its name against unfinished collection objectives in your journal. If WoW supplies a name or tooltip late, the marker can change while you stay on the same target. In **A Refugee's Quandary**, Felix's Box, Chest and Bucket of Bolts each follow their own **0/1** objective. Collecting one clears its quest marker while the other two can still show theirs.
 
 ## Install
 

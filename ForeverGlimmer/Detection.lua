@@ -234,7 +234,7 @@ local function addTooltip(info, hints)
     if type(lines) ~= "table" then return end
     local caption = tooltipCaption(info)
     if english and caption then hints.named = hints.named or namedKinds[caption] end
-    local ownQuest, ownPlayer = true, true
+    local ownQuest, ownPlayer, questID = true, true, nil
     for index, entry in ipairs(lines) do
         local line = public(entry)
         if line then
@@ -243,15 +243,16 @@ local function addTooltip(info, hints)
                 if lineType == lineTypes.QuestTitle then
                     local id = public(line.id) or public(line.questID)
                     ownPlayer = true
-                    ownQuest = type(id) ~= "number" or id <= 0 or
-                        read(C_QuestLog and C_QuestLog.IsOnQuest, id) ~= false
+                    questID = type(id) == "number" and id > 0 and id or nil
+                    local log = C_QuestLog
+                    ownQuest = not questID or (not ns.IsHiddenQuest(questID)
+                        and (not log or (read(log.IsOnQuest, questID) ~= false
+                        and not read(log.IsComplete, questID) and not read(log.IsFailed, questID))))
                 elseif lineType == lineTypes.QuestPlayer then
                     ownPlayer = ns.IsOwnQuestTooltipPlayer(line)
                 elseif lineType == lineTypes.QuestObjective then
                     hints.hasQuestRow = true
-                    local have, need = public(line.numFulfilled), public(line.numRequired)
-                    local full = type(have) == "number" and type(need) == "number" and need > 0 and have >= need
-                    if ownQuest and ownPlayer and public(line.completed) ~= true and not full then hints.quest = true end
+                    if ownQuest and ownPlayer then ns.NotePickupRow(hints, questID, line) end
                 end
             end
             if index > 1 then
@@ -313,12 +314,12 @@ local function objectInfo(plate, alternate, id, guid)
         unitCaption = addTooltip(read(C_TooltipInfo.GetUnit, target), hints)
         if alternate then plateCaption = addTooltip(read(C_TooltipInfo.GetUnit, alternate), hints) end
     end
-    local needed, resolved = ns.MatchQuestObject(id, name, altName, label, unitCaption, plateCaption)
+    local needed, resolved = ns.MatchQuestObject(id, hints, name, altName, label, unitCaption, plateCaption)
     if not needed and not resolved and C_TooltipInfo and C_TooltipInfo.GetWorldCursor then
         local hover = matchingWorldTooltip(alternate, guid, name, altName, label, unitCaption, plateCaption)
         if hover then
             hoverCaption = addTooltip(hover, hints)
-            needed, resolved = ns.MatchQuestObject(id, hoverCaption)
+            needed, resolved = ns.MatchQuestObject(id, hints, hoverCaption)
         end
     end
     local display = hoverCaption or unitCaption or plateCaption or label or name or altName
@@ -351,7 +352,14 @@ function ns.TargetIdentity()
     return read(UnitIsGameObject, target) == true or read(UnitExists, target) == true
 end
 
-function ns.Detect()
+-- Filter bursts of unrelated nameplate events before the fallback plate scan.
+function ns.IsInteractionUnit(unit)
+    unit = public(unit)
+    if type(unit) ~= "string" then return false end
+    return unit == target or read(UnitIsUnit, unit, target) == true
+end
+
+function ns.Detect(withoutPlate)
     -- Forever can expose information on just one token for the same object.
     -- UnitExists can also be false for real gathering nodes.
     local guid = read(UnitGUID, target)
@@ -361,7 +369,8 @@ function ns.Detect()
         -- can still describe the previous object as we turn toward an NPC.
         return
     end
-    local plate, alternate = currentPlate()
+    local plate, alternate
+    if not withoutPlate then plate, alternate = currentPlate() end
     local alternateGUID = alternate and read(UnitGUID, alternate)
     if type(guid) == "string" and type(alternateGUID) == "string" and guid ~= alternateGUID then
         plate, alternate, alternateGUID = nil, nil, nil

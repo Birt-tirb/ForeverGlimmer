@@ -1,44 +1,66 @@
 """Check the actual WoW install layout and files the user receives."""
-from pathlib import Path, PurePosixPath
 import hashlib
+from pathlib import Path
+import stat
 import struct
 import sys
 import zipfile
 
-cwd = Path(__file__).resolve().parents[1]
-src = cwd/"ForeverGlimmer"
-art = src / "Art"
-keys = {"quest", "interact", "herb", "ore", "treasure", "loot", "fish"}
-files = {p.relative_to(src).as_posix():p.read_bytes() for p in src.rglob("*") if p.is_file()}
-files["LICENSE"] = (cwd/"LICENSE").read_bytes()
-assert {p.stem for p in art.glob("*.tga")} == keys
-assert len({hashlib.sha256(files["Art/"+k+".tga"]).digest() for k in keys})==7
-for k in keys:
-    data = files["Art/"+k+".tga"]
-    image_id_length, color_map, image_type = data[:3]
-    width,height,bpp,desc = struct.unpack_from("<HHBB",data,12)
-    assert (image_id_length,color_map,image_type,width,height,bpp,desc&0xf)==(0,0,2,128,128,32,8), k
-    assert len(data) == 18+width*height*4
-    alpha = data[18+3:18+width*height*4:4]
-    assert min(alpha)==0 and max(alpha)==255 and len(set(alpha))>20, k
-    coverage=sum(x>30 for x in alpha)/(width*height)
-    assert 0.04 < coverage < 0.90, k
-    assert all(alpha[i]==0 for i in [0,width-1,len(alpha)-width,len(alpha)-1]), k
+
+def require(condition, detail):
+    # This script also gates releases when Python optimisation is enabled.
+    if not condition:
+        raise ValueError(detail)
+
+
+root = Path(__file__).resolve().parents[1]
+src = root / "ForeverGlimmer"
+# Keep this contract independent of the builder and the source directory contents.
+modules = [
+    "Detection.lua", "Interaction.lua", "Placement.lua", "Main.lua", "Panel.lua", "Options.lua",
+    "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
+]
+icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish")]
+files = {}
+for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons]:
+    source = root / "LICENSE" if name == "LICENSE" else src / name
+    require(source.is_file() and source.resolve() == source, f"Missing or linked release file: {name}")
+    files[name] = source.read_bytes()
+    require(files[name], f"Empty release file: {name}")
+
 toc = files["ForeverGlimmer.toc"].decode("utf-8-sig").splitlines()
-assert "## Interface: 16001" in toc
-assert "## SavedVariables: ForeverGlimmerDB" in toc
-assert [x for x in toc if x.strip() and not x.startswith("#")] == [
-    "Detection.lua","Interaction.lua","Placement.lua","Main.lua","Panel.lua","Options.lua",
-    "Minimap.lua","NativeIcon.lua","QuestKills.lua","QuestPlates.lua","QuestObjects.lua"]
+require("## Interface: 16001" in toc, "Unexpected interface version")
+require("## SavedVariables: ForeverGlimmerDB" in toc, "Missing saved variables")
+require([line for line in toc if line.strip() and not line.startswith("#")] == modules,
+        "Unexpected TOC module list or load order")
+version, = [line.split(":", 1)[1].strip() for line in toc if line.startswith("## Version:")]
+
+require(len({hashlib.sha256(files[name]).digest() for name in icons}) == 7, "Duplicate glyphs")
+for name in icons:
+    data = files[name]
+    require(len(data) == 18 + 128 * 128 * 4, f"Unexpected TGA size: {name}")
+    width, height, bpp, desc = struct.unpack_from("<HHBB", data, 12)
+    require(data[:3] == bytes((0, 0, 2)) and (width, height, bpp, desc & 0xf) == (128, 128, 32, 8),
+            f"Unexpected TGA format: {name}")
+    alpha = data[21::4]
+    require(min(alpha) == 0 and max(alpha) == 255 and len(set(alpha)) > 20, f"Invalid alpha: {name}")
+    coverage = sum(x > 30 for x in alpha) / (width * height)
+    require(0.04 < coverage < 0.90, f"Unexpected glyph coverage: {name}")
+    require(all(alpha[i] == 0 for i in (0, width - 1, len(alpha) - width, len(alpha) - 1)),
+            f"Opaque corner: {name}")
 print("Seven distinct transparent 128 x 128 TGA glyphs and TOC verified")
-version = next(line.split(":",1)[1].strip() for line in toc if line.startswith("## Version:"))
-path = Path(sys.argv[1]) if len(sys.argv)>1 else cwd/"dist"/f"ForeverGlimmer-{version}.zip"
+
+path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / f"ForeverGlimmer-{version}.zip"
 with zipfile.ZipFile(path) as release:
-    assert release.testzip() is None, path
-    names=[n for n in release.namelist() if not n.endswith("/")]
-    assert len(names)==len(set(names))
-    assert all(PurePosixPath(n).parts[0]=="ForeverGlimmer" and ".." not in PurePosixPath(n).parts for n in names)
-    actual={n.split("/",1)[1] for n in names}
-    assert set(files)==actual, (set(files)-actual, actual-set(files))
-    assert all(release.read("ForeverGlimmer/"+name)==body for name,body in files.items())
+    expected = {f"ForeverGlimmer/{name}": body for name, body in files.items()}
+    names = release.namelist()
+    require(len(names) == len(set(names)), "Duplicate ZIP entries")
+    actual = set(names)
+    require(actual == expected.keys(), f"Unexpected or missing ZIP entries: {actual ^ expected.keys()}")
+    for info in release.infolist():
+        body = expected[info.filename]
+        require(not stat.S_ISLNK(info.external_attr >> 16), f"Linked ZIP entry: {info.filename}")
+        # Reading each complete member also verifies its CRC.
+        require(info.file_size == len(body) and release.read(info) == body,
+                f"ZIP contents differ from source: {info.filename}")
 print(path.name, len(names), "entries and CRCs verified")

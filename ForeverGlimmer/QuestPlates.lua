@@ -3,6 +3,7 @@ local events = CreateFrame("Frame")
 local units, unusedMarkers = {}, {}
 local markerCount, elapsedLayout = 0, 0
 local inWorld, enabled, journalQueued = false, false, false
+local journalDirty = false
 
 local function public(value)
     if issecretvalue and issecretvalue(value) then return nil end
@@ -72,9 +73,11 @@ local function position(entry, plate)
 end
 
 local function classify(unit, entry)
+    entry.recheck = nil
     local ok, plate = pcall(currentPlate, unit)
     if ok and plate then
-        local matched, isKill = pcall(ns.IsQuestKillUnit, unit)
+        local matched, isKill, eligible = pcall(ns.IsQuestKillUnit, unit)
+        if matched and eligible and not InCombatLockdown() then entry.recheck = 1.5 end
         if matched and public(isKill) == true then
             entry.plate = plate
             entry.marker = entry.marker or acquireMarker()
@@ -96,6 +99,7 @@ local function layoutTick(self, elapsed)
     local dt = elapsedLayout
     elapsedLayout = 0
     local work = false
+    local first, second
     for unit, entry in pairs(units) do
         if entry.retry then
             -- Names, tooltips and the nameplate itself can arrive after ADDED.
@@ -116,7 +120,24 @@ local function layoutTick(self, elapsed)
                 if not placed or not shown then release(entry) end
             end
         end
-        if entry.retry or entry.marker then work = true end
+        -- A mob's item progress can change without another plate or journal
+        -- event. Revisit the two most overdue NPCs per tick, even if they
+        -- have no marker yet. A crowded pull can't starve later entries.
+        if entry.recheck and not entry.retry then
+            entry.recheck = entry.recheck - dt
+            if entry.recheck <= 0 then
+                if not first or entry.recheck < units[first].recheck then
+                    second, first = first, unit
+                elseif not second or entry.recheck < units[second].recheck then
+                    second = unit
+                end
+            end
+        end
+        if entry.retry or entry.marker or entry.recheck then work = true end
+    end
+    if first and not InCombatLockdown() then
+        classify(first, units[first])
+        if second then classify(second, units[second]) end
     end
     if not work then self:SetScript("OnUpdate", nil) end
 end
@@ -131,7 +152,7 @@ local function clearMarkers()
     events:SetScript("OnUpdate", nil)
     for _, entry in pairs(units) do
         release(entry)
-        entry.retry, entry.firstRetry = nil, nil
+        entry.retry, entry.firstRetry, entry.recheck = nil, nil, nil
     end
 end
 
@@ -157,10 +178,22 @@ local function refreshAll()
     for unit, entry in pairs(units) do refreshUnit(unit, entry) end
 end
 
+local function refreshJournal()
+    journalQueued = false
+    if not inWorld or not ns.db then return end
+    journalDirty = not ns.db.enabled
+    if journalDirty then return end
+    ns.RefreshQuestKills()
+    ns.RefreshInteractionMarker()
+    refreshAll()
+end
+
 -- Settings changes such as dragging the size slider can occur every frame.
 -- Only an enable transition needs to rediscover and reclassify nearby NPCs.
 function ns.RefreshQuestPlates()
-    if configured() ~= enabled then
+    if journalDirty and inWorld and ns.db and ns.db.enabled then
+        refreshJournal()
+    elseif configured() ~= enabled then
         refreshAll()
     elseif enabled then
         for _, entry in pairs(units) do
@@ -170,14 +203,6 @@ function ns.RefreshQuestPlates()
             end
         end
     end
-end
-
-local function refreshJournal()
-    journalQueued = false
-    if not inWorld or not ns.db then return end
-    ns.RefreshQuestKills()
-    ns.RefreshInteractionMarker()
-    refreshAll()
 end
 
 events:SetScript("OnEvent", function(_, event, unit, success)
@@ -211,6 +236,7 @@ events:SetScript("OnEvent", function(_, event, unit, success)
             -- change whether the quest marker applies.
             if not isAlive(unit) then
                 release(entry)
+                entry.recheck = nil
                 entry.wasDead = true
             elseif entry.wasDead then
                 entry.wasDead = nil
@@ -222,6 +248,10 @@ events:SetScript("OnEvent", function(_, event, unit, success)
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         if inWorld then refreshAll() end
     elseif inWorld and not journalQueued then
+        if not ns.db or not ns.db.enabled then
+            journalDirty = true
+            return
+        end
         if event == "QUEST_DATA_LOAD_RESULT" and
             (public(success) ~= true or not ns.QuestKillDataPending(public(unit))) then return end
         journalQueued = true

@@ -80,7 +80,7 @@ local function safePlacement(plate, category, marker, size, height)
     local half = markerScale and size * markerScale / 2
     local offset = height
     local screenBottom, screenTop
-    if cy and markerScale and height ~= 0 then
+    if cy and markerScale and markerScale > 0 then
         local _, low, _, high = bounds(UIParent)
         screenBottom, screenTop = low, high
         local requestedY = cy + height * markerScale
@@ -143,7 +143,19 @@ local function safePlacement(plate, category, marker, size, height)
     end
     -- A corpse with an unrecognised nameplate skin can still have a title
     -- above the plate. Reserve headroom when the skin exposes no label or bar.
-    if category == "loot" and not topRegion then return fallbackPlacement(plate, height) end
+    if category == "loot" and not topRegion then
+        local _, low, _, high = bounds(plate)
+        if high and screenTop and markerScale and markerScale > 0 then
+            local above = (screenTop - high) / markerScale - size
+            local below = (low - screenBottom) / markerScale - size
+            local space = 22 + math.abs(height)
+            if (height < 0 and below >= space) or (above < space and below > above) then
+                return plate, "TOP", "BOTTOM", -math.max(0, math.min(space, below))
+            end
+            return plate, "BOTTOM", "TOP", math.max(0, math.min(space, above))
+        end
+        return fallbackPlacement(plate, height)
+    end
     return candidate, "CENTER", "CENTER", offset
 end
 

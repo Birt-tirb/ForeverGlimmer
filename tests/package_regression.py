@@ -1,0 +1,81 @@
+"""Exercise the release tools in disposable copies, leaving dist/ untouched."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.addon = self.root / "ForeverGlimmer"
+        shutil.copytree(ROOT / "ForeverGlimmer", self.addon)
+        for name in ("LICENSE", "tools/package.py", "tests/package_check.py"):
+            (self.root / name).parent.mkdir(exist_ok=True)
+            shutil.copyfile(ROOT / name, self.root / name)
+
+    def run_tool(self, script, *args, error=None):
+        result = subprocess.run([sys.executable, "-O", script, *args], cwd=self.root,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if error is None:
+            self.assertEqual(result.returncode, 0, result.stdout)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn(error, result.stdout)
+
+    def build(self):
+        self.run_tool("tools/package.py")
+        archive, = (self.root / "dist").glob("*.zip")
+        return archive
+
+    def test_unexpected_local_files_stay_private(self):
+        (self.addon / "scratch.txt").write_text("local notes")
+        (self.addon / "Art" / "draft.tga").write_bytes(b"draft")
+        archive = self.build()
+        with ZipFile(archive) as package:
+            self.assertEqual(len(package.namelist()), 21)
+            self.assertNotIn("ForeverGlimmer/scratch.txt", package.namelist())
+            self.assertNotIn("ForeverGlimmer/Art/draft.tga", package.namelist())
+        with ZipFile(archive, "a") as package:
+            package.write(self.addon / "scratch.txt", "ForeverGlimmer/scratch.txt")
+        self.run_tool("tests/package_check.py", archive, error="scratch.txt")
+
+    def test_missing_sources_do_not_replace_a_good_build(self):
+        archive = self.build()
+        original = archive.read_bytes()
+        for name in ("QuestKills.lua", "Art/loot.tga", "README.md", "../LICENSE"):
+            with self.subTest(name=name):
+                source = self.addon / name
+                content = source.read_bytes()
+                source.unlink()
+                self.run_tool("tools/package.py", error=source.name)
+                self.run_tool("tests/package_check.py", archive, error=source.name)
+                self.assertEqual(archive.read_bytes(), original)
+                source.write_bytes(content)
+
+    def test_toc_cannot_silently_drop_a_module(self):
+        toc = self.addon / "ForeverGlimmer.toc"
+        toc.write_bytes(toc.read_bytes().replace(b"QuestKills.lua", b""))
+        self.run_tool("tools/package.py", error="TOC module list")
+        self.assertFalse(list((self.root / "dist").glob("*.zip")))
+
+    def test_incomplete_archive_fails_independent_check(self):
+        archive = self.build()
+        partial = self.root / "partial.zip"
+        with ZipFile(archive) as package, ZipFile(partial, "w") as output:
+            for name in package.namelist():
+                if name != "ForeverGlimmer/QuestKills.lua":
+                    output.writestr(name, package.read(name))
+        self.run_tool("tests/package_check.py", partial, error="QuestKills.lua")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -42,18 +42,29 @@ end
 
 local function writeSetting(name, value)
     local set = C_CVar and C_CVar.SetCVar or SetCVar
-    if not set then return nil end
-    local ok = pcall(set, name, value)
-    if ok then return readSetting(name) end
+    if not set then return end
+    local ok, result = pcall(set, name, value)
+    if not ok or (not (issecretvalue and issecretvalue(result)) and result == false) then return end
+    -- One immediate retry also catches a client-clamped value when the first
+    -- read is temporarily unavailable. The second return distinguishes a
+    -- successful but unreadable write from a rejected one.
+    return readSetting(name) or readSetting(name), true
 end
 
-local function applySetting(setting, current)
-    if sameValue(current, setting.value) then return current end
-    if setting.minimum and (tonumber(current) or 0) > tonumber(setting.value) then return current end
-    local applied = writeSetting(setting.name, setting.value)
-    -- A limited build may accept 15 when asked for 60. Own and restore the
-    -- value actually written. A rejected or ignored write creates no record.
-    if applied and not sameValue(current, applied) then return applied end
+local function applySetting(records, setting, current)
+    local record = {before = current, applied = current}
+    records[setting.name] = record
+    if sameValue(current, setting.value) then return end
+    if setting.minimum and (tonumber(current) or 0) > tonumber(setting.value) then return end
+    -- Save the original before writing. If both reads fail, reclaim the
+    -- setting only when a later read matches the exact value we requested.
+    record.applied = setting.value
+    local applied, accepted = writeSetting(setting.name, setting.value)
+    if not accepted or sameValue(current, applied) then
+        records[setting.name] = nil
+    elseif applied then
+        record.applied = applied
+    end
 end
 
 local function savedSettings()
@@ -73,6 +84,10 @@ local function reconcileSetting(records, setting, wanted)
         records[name] = nil
     end
     local current = readSetting(name)
+    if record and current and record.restoring and sameValue(current, record.before) then
+        -- A previously unreadable restoration succeeded.
+        record, records[name] = nil, nil
+    end
     if record and current and not sameValue(current, record.applied) then
         -- The player or another addon took ownership. Keep yielding across reloads.
         record = false
@@ -80,24 +95,36 @@ local function reconcileSetting(records, setting, wanted)
     end
 
     if wanted then
-        if record == nil and current then
-            local applied = applySetting(setting, current)
-            if applied then records[name] = { before = current, applied = applied } end
-        end
+        if record == nil and current then applySetting(records, setting, current) end
     elseif record and current then
         if sameValue(current, record.before) then
             records[name] = nil
         else
-            local restored = writeSetting(name, record.before)
+            local restored, accepted = writeSetting(name, record.before)
             if sameValue(restored, record.before) then
                 records[name] = nil
-            elseif restored then
-                record.applied = restored
+            elseif restored and not sameValue(restored, record.applied) then
+                records[name] = false
+            else
+                record.restoring = accepted and not restored or nil
             end
         end
     elseif record == false and clearOverrides then
         records[name] = nil
     end
+    return not wanted and type(records[name]) == "table"
+end
+
+-- One delayed retry per failed release. Keep the guard up during the
+-- callback so a permanently locked setting never starts a polling loop.
+local retryScheduled
+local function retryOnce()
+    if retryScheduled or not C_Timer or not C_Timer.After then return end
+    retryScheduled = true
+    C_Timer.After(0.25, function()
+        ns.ApplyDeferredInteraction()
+        retryScheduled = false
+    end)
 end
 
 local function reconcile()
@@ -108,7 +135,10 @@ local function reconcile()
     deferred = false
     local records = savedSettings()
     if records then
-        for _, setting in ipairs(settings) do reconcileSetting(records, setting, requested) end
+        for _, setting in ipairs(settings) do
+            if reconcileSetting(records, setting, requested) then deferred = true end
+        end
+        if deferred then retryOnce() end
     end
 end
 
@@ -126,7 +156,10 @@ local function reconcilePlate()
     local records = savedSettings()
     if not records or reconcilingPlate then return end
     reconcilingPlate = true
-    repeat
+    -- Allow one synchronous target change. If writing the plate repeatedly
+    -- reverses the request, release it and wait for the next external update.
+    for pass = 1, 3 do
+        if pass == 3 then plateWanted = false end
         local wanted = requested and plateWanted
         local combat = InCombatLockdown and InCombatLockdown()
         deferredPlate = false
@@ -134,11 +167,11 @@ local function reconcilePlate()
             deferredPlate = true
             break
         end
-        reconcileSetting(records, interactPlate, wanted)
-        -- A denied write can still leave an owned value to return after combat.
-        deferredPlate = combat and not wanted and type(records[interactPlate.name]) == "table"
-        -- Changing this CVar can generate a target/plate event during the write.
-    until wanted == (requested and plateWanted)
+        deferredPlate = reconcileSetting(records, interactPlate, wanted)
+        if deferredPlate and not combat then retryOnce() end
+        if pass == 3 then plateWanted = false end
+        if wanted == (requested and plateWanted) then break end
+    end
     reconcilingPlate = false
 end
 
@@ -152,7 +185,7 @@ end
 -- Called after the SavedVariables table is ready, and when the user toggles markers.
 function ns.SetInteractionEnabled(enabled)
     enabled = enabled == true
-    if requested == enabled and not deferred then return end
+    if requested == enabled and not deferred and not deferredPlate then return end
     requested = enabled
     clearOverrides = not enabled
     if not enabled then plateWanted = false end

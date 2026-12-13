@@ -9,7 +9,7 @@ local felixNames = {
     ["felix's bucket of bolts"] = 178085,
 }
 local isFelix = { [148499] = true, [178084] = true, [178085] = true }
-local neededNames, felixState, felixLocalNames = {}, {}, {}
+local pickups, felixState, felixLocalNames = {}, {}, {}
 
 local function restricted(value)
     return (issecretvalue and issecretvalue(value))
@@ -45,7 +45,8 @@ end
 local function objectiveLabel(value)
     local label = plain(value)
     if not label then return end
-    local have, need, name = label:match("^%-?%s*(%d+)%s*/%s*(%d+)%s*[:%-]?%s*(.+)$")
+    label = label:gsub("^%-%s*", "")
+    local have, need, name = label:match("^(%d+)%s*/%s*(%d+)%s*[:%-]?%s*(.*)$")
     if not name then
         name, have, need = label:match("^(.-)%s*:?%s*(%d+)%s*/%s*(%d+)%s*$")
     end
@@ -70,7 +71,7 @@ local function remaining(obj, textHave, textNeed)
 end
 
 function ns.ResetQuestObjects()
-    neededNames, felixState, felixLocalNames = {}, {}, {}
+    pickups, felixState, felixLocalNames = {}, {}, {}
 end
 
 -- Called during the journal scan shared with the NPC quest markers. Only
@@ -80,7 +81,13 @@ function ns.CacheQuestObjects(info, objectives)
         if not restricted(obj) and type(obj) == "table" and isPickup(obj) then
             local key, have, need = objectiveLabel(obj.text)
             local needed = remaining(obj, have, need)
-            if needed and key then neededNames[key] = true end
+            -- Keep finished objectives too. The same item can still be
+            -- needed by a second quest, so a caption alone cannot veto it.
+            if key and needed ~= nil then
+                local states = pickups[key] or {}
+                pickups[key] = states
+                states[info.questID] = states[info.questID] or needed
+            end
             if info.questID == felixQuest then
                 local source = felixNames[key] or felixSlots[index]
                 if source then
@@ -88,6 +95,39 @@ function ns.CacheQuestObjects(info, objectives)
                     if key then felixLocalNames[key] = source end
                 end
             end
+        end
+    end
+end
+
+local function full(have, need)
+    return type(have) == "number" and type(need) == "number" and need > 0 and have >= need
+end
+
+-- A tooltip may finish before the journal, or lag behind it. Remember the
+-- combined result for this object only, without modifying the journal cache.
+function ns.NotePickupRow(hints, questID, line)
+    if restricted(line.completed) or restricted(line.numFulfilled) or restricted(line.numRequired)
+        or restricted(line.leftText) or restricted(line.rightText) then return end
+    local key, have, need = objectiveLabel(line.leftText)
+    local _, rightHave, rightNeed = objectiveLabel(line.rightText)
+    local done = line.completed == true or full(line.numFulfilled, line.numRequired)
+        or full(have, need) or full(rightHave, rightNeed)
+    local states = pickups[key]
+    if states and not questID then
+        local first = next(states)
+        if not next(states, first) then questID = first end
+    end
+    if states and states[questID] ~= nil then
+        hints.pickupRows = hints.pickupRows or {}
+        local rows = hints.pickupRows[states] or {}
+        hints.pickupRows[states] = rows
+        rows[questID] = rows[questID] ~= false and states[questID] and not done
+    elseif not done then
+        -- Clients without journal data still provide useful quest rows.
+        hints.quest = true
+        if questID then
+            hints.openQuests = hints.openQuests or {}
+            hints.openQuests[questID] = true
         end
     end
 end
@@ -103,15 +143,38 @@ end
 
 -- The second result only vetoes stale client quest hints for a positively
 -- identified pickup whose individual objective or quest has a known state.
-function ns.MatchQuestObject(id, ...)
+function ns.MatchQuestObject(id, hints, ...)
     if not restricted(id) and isFelix[id] then return felixResult(id) end
+    -- A container may have a different name from the item inside it.
+    if hints.pickupRows then
+        for _, rows in pairs(hints.pickupRows) do
+            for _, needed in pairs(rows) do
+                if needed then return true, true end
+            end
+        end
+    end
+    local resolved = false
     for index = 1, select("#", ...) do
         local key = ns.QuestObjectCaptionKey(select(index, ...))
         if key then
             local source = felixNames[key] or felixLocalNames[key]
             if source then return felixResult(source) end
-            if neededNames[key] then return true, true end
+            local states = pickups[key]
+            if states then
+                resolved = true
+                local rows = hints.pickupRows and hints.pickupRows[states]
+                for questID, needed in pairs(states) do
+                    if needed and (not rows or rows[questID] ~= false) then return true, true end
+                end
+                -- Finishing a pickup does not invalidate a different quest's
+                -- explicit interaction objective on the same object.
+                if hints.openQuests then
+                    for questID in pairs(hints.openQuests) do
+                        if states[questID] == nil then return true, true end
+                    end
+                end
+            end
         end
     end
-    return false, false
+    return false, resolved
 end

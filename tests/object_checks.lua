@@ -66,6 +66,32 @@ for _, id in ipairs({626718, 626752}) do
         verifyCategory("treasure")
     end)
 end
+for _, id in ipairs({626718, 626752}) do
+    for _, enabled in ipairs({true, false}) do
+        check("late quest details for "..id.." with Treasure "..tostring(enabled), function()
+            local entry = {questID=992045, title="Recover the Chest", objectives={
+                objective("object","0/1 Dented Chest",0,1)}}
+            journal({entry})
+            NS.SetCategory("treasure", enabled)
+            local node = selectObject(id)
+            QA.advance(2)
+            assert(ForeverGlimmerMarker:IsVisible() == enabled)
+            if id == 626718 then
+                node.name = "Dented Chest"
+                QA.fire("UNIT_NAME_UPDATE", "nameplate1")
+                QA.advance(.1)
+            else
+                node.noTooltip = false
+                node.lines = {{type=0,leftText="Dented Chest"}}
+                QA.advance(1.7)
+            end
+            verifyCategory("quest")
+            NS.SetCategory("treasure", true)
+            journal(listed)
+            verifyCategory("treasure")
+        end)
+    end
+end
 check("only an exact Dented Chest caption identifies an unknown chest template",function()
     selectObject(nil,nil,"|cffffd100Dented Chest|r")
     verifyCategory("treasure")

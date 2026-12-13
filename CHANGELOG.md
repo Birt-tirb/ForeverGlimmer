@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.8 — 13 December 2026
+
+- Fixed a nameplate loop that could cause flickering when Treasure or another marker category was switched off.
+- Quest markers now catch up when WoW supplies an object name or enemy tooltip late. A Dented Chest can switch to the gold quest icon even with Treasure switched off.
+- Completed pickups and hidden quests no longer leave misleading quest markers. An item still needed for another active quest stays marked.
+- Loot pouches clear when a corpse runs out of loot. Nearby markers reattach when a temporarily hidden nameplate returns.
+- Reduced unnecessary nameplate scans in crowded areas and spread background quest checks across frames.
+- Kept markers inside the top and bottom screen edges at the default height, including loot on custom nameplates.
+- Improved restoration of WoW interaction settings after temporary read or write failures.
+- Added release checks for missing or unexpected files in the addon ZIP.
+
 ## 0.2.7 — 12 December 2026
 
 - Both Dented Chest variants on Zephras Isle now show the treasure chest icon as soon as WoW supplies the object ID. Glimmer also recognises the exact English name when the ID is unavailable.

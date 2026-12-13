@@ -99,6 +99,12 @@ local function cacheQuest(info, fromTooltip)
     local log = C_QuestLog
     if checked[id] then return end
     checked[id] = true
+    -- Remember excluded IDs too. An unrelated collapsed heading can enable
+    -- lazy loading by tooltip, where IsOnQuest also includes hidden quests.
+    if restricted(info.isHidden) or info.isHidden then
+        checked[id] = "hidden"
+        return
+    end
     if read(log.IsComplete, id) or read(log.IsFailed, id) then return end
     local objectives = read(log.GetQuestObjectives, id)
     if type(objectives) ~= "table" then
@@ -168,7 +174,7 @@ function ns.RefreshQuestKills()
         local info = read(log.GetInfo, i)
         if type(info) == "table" and not restricted(info.isHeader) and not info.isHeader then
             seen = seen + 1
-            if not restricted(info.isHidden) and not info.isHidden then cacheQuest(info) end
+            cacheQuest(info)
         end
     end
     if not restricted(total) and type(total) == "number" and seen < total then
@@ -179,6 +185,10 @@ function ns.RefreshQuestKills()
             if not checked[id] and read(log.IsOnQuest, id) == true then cacheQuest({questID=id}, true) end
         end
     end
+end
+
+function ns.IsHiddenQuest(id)
+    return checked[id] == "hidden"
 end
 
 function ns.HasQuestKills()
@@ -249,13 +259,7 @@ local function questTooltip(lines, knownObjectives)
     return knownObjectives ~= nil, hadQuest
 end
 
-function ns.IsQuestKillUnit(unit)
-    if not ns.HasQuestKills() or restricted(unit) or type(unit) ~= "string" then return false end
-    if read(UnitExists, unit) ~= true or read(UnitIsPlayer, unit) ~= false
-        or read(UnitIsDeadOrGhost or UnitIsDead, unit) ~= false
-        or read(UnitCanAttack, "player", unit) ~= true then return false end
-    if read(UnitPlayerControlled, unit) == true or read(UnitIsGameObject, unit) == true then return false end
-
+local function matchesObjective(unit)
     local knownObjectives
     if needsFeathers then
         local guid = read(UnitGUID, unit)
@@ -279,4 +283,14 @@ function ns.IsQuestKillUnit(unit)
         return read(C_QuestLog.UnitIsRelatedToActiveQuest, unit) == true
     end
     return false
+end
+
+function ns.IsQuestKillUnit(unit)
+    if not ns.HasQuestKills() or restricted(unit) or type(unit) ~= "string" then return false end
+    if read(UnitExists, unit) ~= true or read(UnitIsPlayer, unit) ~= false
+        or read(UnitIsDeadOrGhost or UnitIsDead, unit) ~= false
+        or read(UnitCanAttack, "player", unit) ~= true then return false end
+    if read(UnitPlayerControlled, unit) == true or read(UnitIsGameObject, unit) == true then return false end
+    -- Only living hostile NPCs need occasional follow-up tooltip reads.
+    return matchesObjective(unit), true
 end
