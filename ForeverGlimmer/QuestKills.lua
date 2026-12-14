@@ -181,9 +181,11 @@ function ns.RefreshQuestKills()
         incompleteLog = true
         -- These known sources can have no quest tooltip. Look up journal
         -- membership even when their zone heading is collapsed.
-        for _, id in ipairs({3361, featherQuest}) do
+        local function cacheCollapsedQuest(id)
             if not checked[id] and read(log.IsOnQuest, id) == true then cacheQuest({questID=id}, true) end
         end
+        cacheCollapsedQuest(featherQuest)
+        for id in pairs(ns.PickupSources) do cacheCollapsedQuest(id) end
     end
 end
 

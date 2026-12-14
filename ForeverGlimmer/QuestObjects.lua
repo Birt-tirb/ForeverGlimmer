@@ -1,15 +1,22 @@
 local _, ns = ...
 local felixQuest = 3361
--- GameObject templates, in journal objective order for A Refugee's Quandary.
--- The items inside these containers have different IDs.
-local felixSlots = { 148499, 178084, 178085 }
+local warmthQuest, fallenLog = 99159, 694934
+-- GameObject templates in journal objective order, not inventory item IDs.
+-- A Fallen Log provides Mostly Dry Firewood (286339) in Finding Warmth.
+ns.PickupSources = {
+    [felixQuest] = { 148499, 178084, 178085 },
+    [warmthQuest] = { fallenLog },
+}
+local sourceQuest = {}
+for questID, sources in pairs(ns.PickupSources) do
+    for _, source in ipairs(sources) do sourceQuest[source] = questID end
+end
 local felixNames = {
     ["felix's box"] = 148499,
     ["felix's chest"] = 178084,
     ["felix's bucket of bolts"] = 178085,
 }
-local isFelix = { [148499] = true, [178084] = true, [178085] = true }
-local pickups, felixState, felixLocalNames = {}, {}, {}
+local pickups, sourceState, felixLocalNames = {}, {}, {}
 
 local function restricted(value)
     return (issecretvalue and issecretvalue(value))
@@ -71,12 +78,12 @@ local function remaining(obj, textHave, textNeed)
 end
 
 function ns.ResetQuestObjects()
-    pickups, felixState, felixLocalNames = {}, {}, {}
+    pickups, sourceState, felixLocalNames = {}, {}, {}
 end
 
--- Called during the journal scan shared with the NPC quest markers. Only
--- names of unfinished collection/object objectives can add a world marker.
+-- Share the NPC journal scan. Cache both item names and known world sources.
 function ns.CacheQuestObjects(info, objectives)
+    local sources = ns.PickupSources[info.questID]
     for index, obj in ipairs(objectives) do
         if not restricted(obj) and type(obj) == "table" and isPickup(obj) then
             local key, have, need = objectiveLabel(obj.text)
@@ -88,11 +95,11 @@ function ns.CacheQuestObjects(info, objectives)
                 pickups[key] = states
                 states[info.questID] = states[info.questID] or needed
             end
-            if info.questID == felixQuest then
-                local source = felixNames[key] or felixSlots[index]
+            if sources and needed ~= nil then
+                local source = (info.questID == felixQuest and felixNames[key]) or sources[index]
                 if source then
-                    felixState[source] = needed
-                    if key then felixLocalNames[key] = source end
+                    sourceState[source] = { needed=needed, states=pickups[key] }
+                    if info.questID == felixQuest and key then felixLocalNames[key] = source end
                 end
             end
         end
@@ -132,33 +139,50 @@ function ns.NotePickupRow(hints, questID, line)
     end
 end
 
-local function felixResult(source)
-    local state = felixState[source]
-    if state ~= nil then return state, true end
+local function sourceResult(source, hints)
+    local questID = sourceQuest[source]
+    -- A separate, explicit quest on this object can still require it.
+    if hints.openQuests then
+        for other in pairs(hints.openQuests) do
+            if other ~= questID then return true, true end
+        end
+    end
+    local state = sourceState[source]
+    if state then
+        -- A matching tooltip can already show the final pickup while the
+        -- journal still has the previous count. Don't change other objects.
+        local rows = hints.pickupRows and hints.pickupRows[state.states]
+        return state.needed and (not rows or rows[questID] ~= false), true
+    end
     local log = C_QuestLog
-    if log and (read(log.IsOnQuest, felixQuest) == false or read(log.IsComplete, felixQuest) == true
-        or read(log.IsFailed, felixQuest) == true) then return false, true end
+    if ns.IsHiddenQuest(questID) or (log and (read(log.IsOnQuest, questID) == false
+        or read(log.IsComplete, questID) == true or read(log.IsFailed, questID) == true)) then
+        return false, true
+    end
     return false, false
 end
 
 -- The second result only vetoes stale client quest hints for a positively
 -- identified pickup whose individual objective or quest has a known state.
 function ns.MatchQuestObject(id, hints, ...)
-    if not restricted(id) and isFelix[id] then return felixResult(id) end
+    if restricted(id) then id = nil end
+    local knownQuest = sourceQuest[id]
     -- A container may have a different name from the item inside it.
     if hints.pickupRows then
         for _, rows in pairs(hints.pickupRows) do
-            for _, needed in pairs(rows) do
-                if needed then return true, true end
+            for questID, needed in pairs(rows) do
+                if needed and questID ~= knownQuest then return true, true end
             end
         end
     end
+    if knownQuest then return sourceResult(id, hints) end
     local resolved = false
     for index = 1, select("#", ...) do
         local key = ns.QuestObjectCaptionKey(select(index, ...))
         if key then
             local source = felixNames[key] or felixLocalNames[key]
-            if source then return felixResult(source) end
+            if not id and key == "fallen log" and sourceState[fallenLog] then source = fallenLog end
+            if source then return sourceResult(source, hints) end
             local states = pickups[key]
             if states then
                 resolved = true

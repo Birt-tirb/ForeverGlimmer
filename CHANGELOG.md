@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.12 — 14 December 2026
+
+- Fixed a hand icon on Fallen Logs during Finding Warmth. The gold **!** now appears as soon as WoW identifies the log, without waiting for you to mouse over it.
+- The marker follows your Mostly Dry Firewood progress even when the quest log section is collapsed. It clears at 14/14 or if you abandon the quest.
+
 ## 0.2.11 — 14 December 2026
 
 - Mailboxes now show the sealed envelope only when WoW reports unread mail. Once that notification clears, the envelope disappears without leaving a hand or Nearby marker.

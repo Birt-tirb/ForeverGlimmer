@@ -60,6 +60,107 @@ local function verifyCategory(expected)
     assert(ForeverGlimmerMarker.children[1]:GetTexture() == NS.IconPath(expected), "live marker didn't update")
 end
 
+local logID = 694934
+local function warmth(have)
+    return {questID=99159, title="Finding Warmth", objectives={
+        objective("item",have.."/14 Mostly Dry Firewood",have,14)}}
+end
+check("a Fallen Log shows the quest icon on first approach without a hover or unit tooltip",function()
+    journal({warmth(0)})
+    local hover, calls = C_TooltipInfo.GetWorldCursor, 0
+    C_TooltipInfo.GetWorldCursor = function() calls=calls+1 end
+    selectObject(logID,"Fallen Log")
+    verifyCategory("quest")
+    assert(calls==0, "needed the world cursor to identify the log")
+    C_TooltipInfo.GetWorldCursor = hover
+    journal(listed)
+end)
+check("the log ID alone works with a collapsed quest and a localized objective",function()
+    local entry = warmth(13)
+    entry.objectives[1].text = "Bois de chauffage presque sec : 13/14"
+    q.totalQuests, q.collapsed = 2, {[entry.questID]=entry}
+    journal({whelps})
+    selectObject(logID)
+    verifyCategory("quest")
+    q.totalQuests, q.collapsed = nil, nil
+    journal(listed)
+    verifyCategory("interact")
+end)
+check("only an exact Fallen Log caption can replace a missing template ID",function()
+    journal({warmth(5)})
+    selectObject(nil,nil,nil,"Fallen Log")
+    verifyCategory("quest")
+    selectObject(nil,"Fallen Log Pile")
+    verifyCategory("interact")
+    selectObject(286339,"Fallen Log") -- inventory item ID, not the world object
+    verifyCategory("interact")
+    journal(listed)
+end)
+check("a caption alone still permits other quest pickups when Finding Warmth is absent",function()
+    local hover = C_TooltipInfo.GetWorldCursor
+    C_TooltipInfo.GetWorldCursor = function()
+        return {type=Enum.TooltipDataType.Object,lines={{type=0,leftText="Fallen Log"},
+            {type=lt.QuestTitle,id=scripted.questID,leftText=scripted.title},
+            {type=lt.QuestObjective,leftText="0/3 Quartermaster's Ledger",completed=false}}}
+    end
+    selectObject(nil,"Fallen Log")
+    verifyCategory("quest")
+    C_TooltipInfo.GetWorldCursor = hover
+end)
+check("a late Fallen Log name upgrades the hand without a mouseover or target change",function()
+    journal({warmth(8)})
+    local node = selectObject(nil)
+    verifyCategory("interact")
+    node.name = "Fallen Log"
+    QA.fire("UNIT_NAME_UPDATE","nameplate1"); QA.advance(.2)
+    verifyCategory("quest")
+    journal(listed)
+end)
+check("an explicit second quest can still need the log after the firewood is collected",function()
+    journal({warmth(14),scripted})
+    local node = selectObject(logID,"Fallen Log")
+    verifyCategory("interact")
+    node.noTooltip = false
+    node.lines = {{type=0,leftText="Fallen Log"},
+        {type=lt.QuestTitle,id=scripted.questID,leftText=scripted.title},
+        {type=lt.QuestObjective,leftText="0/3 Quartermaster's Ledger",completed=false}}
+    QA.fire("PLAYER_SOFT_INTERACT_CHANGED"); QA.advance(.4)
+    verifyCategory("quest")
+    journal(listed)
+end)
+check("14/14 clears the marker on the same log even with stale quest hints",function()
+    journal({warmth(13)})
+    local node = selectObject(logID,"Fallen Log")
+    verifyCategory("quest")
+    node.noTooltip, node.related, node.cursor = false, true, "cursor_questinteract_32"
+    node.lines = {{type=0,leftText="Fallen Log"},{type=lt.QuestTitle,id=99159,leftText="Finding Warmth"},
+        {type=lt.QuestObjective,leftText="13/14 Mostly Dry Firewood",completed=false}}
+    journal({warmth(14)},"QUEST_WATCH_UPDATE")
+    verifyCategory("interact")
+    journal({warmth(13)})
+    verifyCategory("quest")
+    node.lines[3].leftText="14/14 Mostly Dry Firewood"
+    QA.fire("PLAYER_SOFT_INTERACT_CHANGED"); QA.advance(.4)
+    verifyCategory("interact")
+    journal(listed,"QUEST_REMOVED")
+    verifyCategory("interact")
+end)
+check("the Fallen Log follows quest acceptance and removal and skips excluded quests",function()
+    selectObject(logID,"Fallen Log")
+    verifyCategory("interact")
+    journal({warmth(3)},"QUEST_ACCEPTED")
+    verifyCategory("quest")
+    journal(listed,"QUEST_REMOVED")
+    verifyCategory("interact")
+    for _, flag in ipairs({"complete","failed","isHidden"}) do
+        local entry = warmth(3)
+        entry[flag] = true
+        journal({entry})
+        verifyCategory("interact")
+    end
+    journal(listed)
+end)
+
 for _, id in ipairs({626718, 626752}) do
     check("Dented Chest "..id.." shows treasure before the name or tooltip loads",function()
         selectObject(id)
