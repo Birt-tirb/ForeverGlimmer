@@ -594,6 +594,7 @@ if NS.SetCategory and NS.SetEnabled then
         QA.command("on"); assert(visibleArt(marker,"herb"))
     end)
     for _,case in ipairs(cases) do check("live event selects "..case[1],function()
+        QA.newMail = case[1] == "mail"
         local p=newTarget(case[2]); eq(marker:IsVisible(),true)
         assert(visibleArt(marker,case[1]),"visible texture mismatch")
         assert(hasAnchor(marker,p),"marker did not follow target plate")

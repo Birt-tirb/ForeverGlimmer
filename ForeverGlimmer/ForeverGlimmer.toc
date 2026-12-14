@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Forever Glimmer
 ## Notes: Icons for quests and nearby objects, with optional herb and ore sounds.
-## Version: 0.2.10
+## Version: 0.2.11
 ## SavedVariables: ForeverGlimmerDB
 ## IconTexture: Interface\AddOns\ForeverGlimmer\Art\quest
 

@@ -35,10 +35,19 @@ end)
 
 local setting = "SoftTargetNameplateInteract"
 local function enabled() return GetCVar(setting) == "1" end
-for _, mode in ipairs({"event", "synchronous", "anonymous", "both"}) do
-    check("disabled plate-only chest settles with "..mode.." events", function()
+for _, mode in ipairs({"event", "synchronous", "anonymous", "both", "mail"}) do
+    check("filtered plate-only object settles with "..mode.." events", function()
         selectTarget(nil)
-        NS.SetCategory("treasure", false)
+        local key = mode == "mail" and "mail" or "treasure"
+        local function setVisible(show)
+            if mode == "mail" then
+                QA.newMail = show
+                QA.fire("UPDATE_PENDING_MAIL")
+            else
+                NS.SetCategory(key, show)
+            end
+        end
+        setVisible(false)
         local plate = QA.target({kind="object",id=93001,cursor="cursor_interact_32"})
         local find, all = C_NamePlate.GetNamePlateForUnit, C_NamePlate.GetNamePlates
         local get, set, guid = C_TooltipInfo.GetUnit, C_CVar.SetCVar, UnitGUID
@@ -46,7 +55,7 @@ for _, mode in ipairs({"event", "synchronous", "anonymous", "both"}) do
         C_NamePlate.GetNamePlates = function() return enabled() and {plate} or {} end
         C_TooltipInfo.GetUnit = function(unit)
             if mode ~= "anonymous" and (unit == "nameplate5" or mode == "both") and enabled() then
-                return {lines={{type=0, leftText="Dented Chest"}}}
+                return {lines={{type=0, leftText=mode == "mail" and "Mailbox" or "Dented Chest"}}}
             end
         end
         if mode == "anonymous" then
@@ -76,10 +85,10 @@ for _, mode in ipairs({"event", "synchronous", "anonymous", "both"}) do
         QA.fire("PLAYER_SOFT_INTERACT_CHANGED")
         QA.advance(6)
         assert(writes == 2 and not enabled() and not marker:IsVisible(), "plate writes "..writes)
-        NS.SetCategory("treasure", true)
+        setVisible(true)
         QA.advance(1)
-        assert(visible("treasure") and enabled() and writes == 3)
-        NS.SetCategory("treasure", false)
+        assert(visible(key) and enabled() and writes == 3)
+        setVisible(false)
         QA.advance(1)
         assert(not enabled() and not marker:IsVisible() and writes == 4)
         C_NamePlate.GetNamePlateForUnit, C_NamePlate.GetNamePlates = find, all
@@ -106,6 +115,7 @@ for _, event in ipairs({true, false}) do
 end
 
 check("late mailbox names replace the hand and use independent marker settings", function()
+    QA.newMail = true
     local box = {kind="object",id=93003,cursor="cursor_interact_32"}
     selectTarget(box)
     QA.advance(2)

@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.10 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.11 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
@@ -44,9 +44,11 @@ If the tests are silent, check that sound and sound effects are enabled in WoW. 
 | Amber chest | A recognised treasure chest. |
 | Mauve pouch | A dead non-player unit that the game says you can loot. |
 | Blue bobber | A recognised fishing bobber or school when selected as the interaction target. |
-| Sealed envelope | A mailbox. The marker appears whether or not you have unread mail. |
+| Sealed envelope | A mailbox when WoW reports unread mail. |
 
-Use **Mail** to toggle mailbox markers independently of **Interact**. Click **Edit** beside **Mail** to change the envelope's size, height or native WoW icon visibility. On upgrade, Mail starts with the native icon choice you used for Interact. Glimmer recognises mailbox object IDs across languages. It can also use the mail cursor or the exact English name **Mailbox**. An active quest objective still gets the gold **!**.
+The envelope follows WoW's new mail notification. Once it clears, a recognised mailbox shows no envelope, hand or **Nearby** cue, even if you keep read letters in your inbox. The marker updates while you stand beside the mailbox. If WoW hasn't supplied a mail status yet, Glimmer keeps the marker hidden.
+
+Use **Mail** to toggle mailbox markers independently of **Interact**. Click **Edit** beside **Mail** to change the envelope's size, height or native WoW icon visibility when the envelope appears. With **Mail** enabled and no unread mail, Glimmer also hides WoW's mailbox icon wherever the client allows it without affecting other targets. An active quest objective still gets the gold **!**.
 
 The resource icons also cover Forever starter nodes such as Wilted Peacebloom, Stunted Silverleaf and Poor Copper Vein. A plain hand can change to a leaf or crystals while approaching the same target as WoW supplies more information. If a node continues to show a hand, stand beside it and type `/fglow inspect` to see what the game reported.
 

@@ -92,17 +92,35 @@ end
 local loggedIn, inWorld, currentCategory, currentAnchor, currentPlateUnit
 local layoutRegion, layoutPoint, layoutOffset
 local recheckAfter, pendingRefresh, unplated
-local function clearMarker()
+local quietMailbox, quietPlate
+
+local function plateToken(plate)
+    local unit = plate.unitToken
+    if plate.GetUnit then unit = plate:GetUnit() end
+    if not (issecretvalue and issecretvalue(unit)) and type(unit) == "string"
+        and unit:match("^nameplate%d+$") then return unit end
+end
+
+local function clearMarker(silenceMail, plate)
     currentCategory, currentAnchor, currentPlateUnit = nil, nil, nil
     layoutRegion, layoutPoint, layoutOffset = nil, nil, nil
     recheckAfter = nil
-    ns.RestoreNativeIcon()
+    quietMailbox, quietPlate = silenceMail, silenceMail and plate
+    if quietMailbox then
+        if plate then
+            local ok, unit = pcall(plateToken, plate)
+            if ok then currentPlateUnit = unit end
+        end
+        ns.UpdateNativeIcon("mail", plate, true)
+    else
+        ns.RestoreNativeIcon()
+    end
     marker:Hide()
     marker:ClearAllPoints()
 end
 
-local function clearInteraction(recheck)
-    clearMarker()
+local function clearInteraction(recheck, silenceMail, plate)
+    clearMarker(silenceMail, plate)
     recheckAfter = recheck
     ns.SetInteractionPlateWanted(false)
 end
@@ -121,10 +139,7 @@ end
 local function attachToPlate(plate, category)
     if plate.IsForbidden and plate:IsForbidden() then return false end
     if not plate:IsVisible() then return false end
-    local unit = plate.unitToken
-    if plate.GetUnit then unit = plate:GetUnit() end
-    if (issecretvalue and issecretvalue(unit)) or type(unit) ~= "string"
-        or not unit:match("^nameplate%d+$") then unit = nil end
+    local unit = plateToken(plate)
     local region, from, to, offset = ns.MarkerPlacement(plate, category, marker, ns.GetIconSize(category), ns.GetIconHeight(category))
     if region ~= layoutRegion or from ~= layoutPoint or offset ~= layoutOffset then
         marker:ClearAllPoints()
@@ -143,6 +158,17 @@ local function syncNativeIcon()
     end
 end
 
+-- Follow WoW's minimap signal. A missing or unreadable signal is never
+-- evidence of new mail. Inbox counts can be stale away from a mailbox.
+local function canShow(key)
+    if not ns.db.categories[key] then return false end
+    if key ~= "mail" then return true end
+    if type(HasNewMail) ~= "function" then return false end
+    local ok, value = pcall(HasNewMail)
+    if not ok or (issecretvalue and issecretvalue(value)) then return false end
+    return value == true or value == 1
+end
+
 -- A borrowed plate can be the only source of a category. Releasing it must
 -- not turn a disabled chest back into a hand and request the plate again.
 -- Capture the fallback *before* requesting a plate. While it is visible even
@@ -151,7 +177,11 @@ local function markerCategory()
     local key, plate, name, _, guid = ns.Detect()
     if unplated and ns.TargetIdentity() ~= unplated.identity then unplated = nil end
     if unplated and unplated.hidden then
-        if ns.db.categories[unplated.hidden] then
+        -- A mail notification can change without the target changing. Use
+        -- the identified mailbox directly while its plate is released.
+        if unplated.hidden == "mail" and not plate and key == unplated.key and name == unplated.name then
+            return "mail", nil, guid, name, canShow("mail")
+        elseif ns.db.categories[unplated.hidden] then
             unplated.hidden = nil
         elseif not plate and key == unplated.key and name == unplated.name then
             return unplated.hidden
@@ -159,9 +189,10 @@ local function markerCategory()
             unplated = nil
         end
     end
-    if not plate and key and ns.db.categories[key] then
+    local visible = canShow(key)
+    if not plate and key and visible then
         unplated = {key=key, name=name, identity=ns.TargetIdentity()}
-    elseif plate and key and key ~= "interact" and not ns.db.categories[key] then
+    elseif plate and key and key ~= "interact" and not visible then
         if not unplated then
             local fallback, _, fallbackName = ns.Detect(true)
             if fallback and fallback ~= key then
@@ -172,7 +203,7 @@ local function markerCategory()
             unplated.hidden, unplated.released = key, GetTime()
         end
     end
-    return key, plate, guid, name
+    return key, plate, guid, name, visible
 end
 
 local function updateMarker()
@@ -181,15 +212,16 @@ local function updateMarker()
         clearInteraction()
         return
     end
-    local key, plate, guid, name = markerCategory()
+    local key, plate, guid, name, visible = markerCategory()
     ns.ObserveGatheringNode(key, guid, name)
     -- The selected object's name, tooltip or loot status can change without
     -- its GUID changing. Keep checking just this target, even if filtered.
     local interval = key == "interact" and 0.30 or key == "loot" and 0.50 or 1.50
-    if not labels[key] or not ns.db.categories[key] then
-        clearInteraction(key and interval)
+    if not labels[key] or not visible then
+        clearInteraction(key and interval, key == "mail" and ns.db.categories.mail, plate)
         return
     end
+    quietMailbox, quietPlate = nil, nil
     local anchor, plateUnit
     if plate then
         local succeeded, attached, unit = pcall(attachToPlate, plate, key)
@@ -271,12 +303,16 @@ local function watchTarget(_, elapsed)
                 return
             end
         end
-        if not currentAnchor then return end
+        if not currentAnchor and not quietMailbox then return end
         -- A nameplate addon can reveal or move the name after the initial
         -- interaction has settled. Only inspect the currently attached plate.
         layoutAge = layoutAge + elapsed
         if layoutAge >= 0.20 then
             layoutAge = 0
+            if quietMailbox then
+                ns.UpdateNativeIcon("mail", quietPlate, true)
+                return
+            end
             local ok, attached = pcall(attachToPlate, currentAnchor, currentCategory)
             if ok and attached then syncNativeIcon() else updateMarker() end
         end
@@ -443,13 +479,17 @@ events:SetScript("OnEvent", function(self, event, unit)
             and loggedIn and inWorld and ns.db.enabled and not InCombatLockdown()
             and ns.IsInteractionUnit(unit) then pendingRefresh = true end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
-        if not currentAnchor then return end
+        if not currentAnchor and not quietPlate then return end
         -- The old plate can be handed to another object on the same frame.
         if currentPlateUnit and not (issecretvalue and issecretvalue(unit)) and currentPlateUnit ~= unit then return end
-        if currentAnchor then clearMarker() end
+        clearMarker(quietMailbox)
         -- During the removal event the old, pooled plate can still be resolvable.
         -- Recheck next frame after the client has released its association.
         age, nextRetry = 0, 1
+    elseif event == "UPDATE_PENDING_MAIL" or event == "MAIL_SHOW"
+        or event == "MAIL_INBOX_UPDATE" or event == "MAIL_CLOSED" then
+        -- Coalesce inbox bursts and let the client finish updating its flag.
+        if quietMailbox or currentCategory == "mail" then pendingRefresh = true end
     elseif event == "LOOT_CLOSED" and currentCategory == "loot" then
         beginTarget()
     elseif event == "QUEST_LOG_UPDATE" and currentCategory then
@@ -464,6 +504,7 @@ for _, event in ipairs({
     "PLAYER_LEAVING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
     "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
     "UNIT_NAME_UPDATE", "QUEST_LOG_UPDATE", "LOOT_CLOSED",
+    "UPDATE_PENDING_MAIL", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED",
 }) do
     events:RegisterEvent(event)
 end

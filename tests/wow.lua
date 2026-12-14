@@ -151,6 +151,7 @@ function InCombatLockdown() return inCombat end
 function UnitAffectingCombat() return inCombat end
 function QA.setCombat(v) inCombat=v end
 function GetLocale() return "enUS" end
+function HasNewMail() return QA.newMail end
 function IsLoggedIn() return true end
 C_CVar={}
 function C_CVar.GetCVar(k) return cv[k:lower()] end

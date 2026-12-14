@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11 — 14 December 2026
+
+- Mailboxes now show the sealed envelope only when WoW reports unread mail. Once that notification clears, the envelope disappears without leaving a hand or Nearby marker.
+- The marker updates when mail arrives or you check your inbox, even if you stay beside the same mailbox.
+- With Mail enabled, Glimmer also hides WoW's mailbox interaction icon when it can do so without hiding another target's icon. Your existing Mail settings carry over.
+
 ## 0.2.10 — 14 December 2026
 
 - Mailboxes now show a parchment envelope with a red wax seal. Other usable objects still show the hand, and active quest objectives keep their gold exclamation mark.

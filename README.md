@@ -2,7 +2,7 @@
 
 ![Forever Glimmer's eight marker icons for quests, interactions, herbs, ore, treasure, loot, fishing and mailboxes](docs/screenshots/00-icon-guide.png)
 
-Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A sealed envelope marks a mailbox, a leaf marks a herb and a crystal marks ore. A gold **!** marks quest pickups, enemies you need to defeat and enemies whose tooltip identifies an item you still need to collect. The hand, chest, pouch and bobber distinguish other usable world objects, treasure, lootable corpses and fishing targets.
+Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A sealed envelope marks a mailbox only when WoW reports unread mail. A leaf marks a herb and a crystal marks ore. A gold **!** marks quest pickups, enemies you need to defeat and enemies whose tooltip identifies an item you still need to collect. The hand, chest, pouch and bobber distinguish other usable world objects, treasure, lootable corpses and fishing targets.
 
 [See the markers in game](docs/screenshots/README.md)
 

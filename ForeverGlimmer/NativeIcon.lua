@@ -179,7 +179,10 @@ ns.RecoverNativeIcon = ns.RestoreNativeIcon
 
 function ns.UpdateNativeIcon(category, plate, shouldHide)
     local ok, allowed = pcall(accessible, plate)
-    if not shouldHide or not category or not ok or not allowed
+    -- A quiet mailbox releases its nameplate. The engine can still draw
+    -- its world glyph, so retain the shared-target checks even without one.
+    local mailWithoutPlate = category == "mail" and plate == nil
+    if not shouldHide or not category or not ok or (not allowed and not mailWithoutPlate)
         or (InCombatLockdown and InCombatLockdown()) then
         ns.RestoreNativeIcon()
         return

@@ -197,6 +197,7 @@ if "Interaction.lua" in modules and "Main.lua" in modules:
     checks += suite("interaction_plate_checks")
     checks += suite("setting_safety_checks")
     checks += suite("marker_refresh_checks")
+    checks += suite("mail_checks")
 if "QuestPlates.lua" in modules and "QuestKills.lua" in modules:
     checks += suite("quest_checks", journal=True)
     checks += suite("quest_refresh_checks", journal=True)
