@@ -20,6 +20,7 @@ Get the packaged addon from [Forever Glimmer on CurseForge](https://www.cursefor
 
 - Click the gold **!** on the minimap or type `/fglow` to open the settings. Drag the minimap button to move it.
 - Click **Edit** beside a category to adjust its size, height or native WoW icon visibility. **Hide WoW icons** on the main panel applies your choice to every category.
+- Under **Gathering sounds**, test the herb chime and ore tap, switch them on or off independently, or adjust their shared volume. Use `/fglow volume 0` to mute both.
 - Enable enemy nameplates to see quest markers on eligible creatures. You can keep friendly nameplates off. Glimmer only requests an interaction nameplate while it has an enabled marker for a world object or lootable corpse.
 - Use `/fglow inspect` to identify the current interaction target. Use `/fglow off` before uninstalling so Glimmer can restore the interaction settings it changed.
 
@@ -36,8 +37,10 @@ python tests/package_regression.py
 python tools/package.py
 ```
 
-The packaging script takes the version and module list from the TOC and bundles those modules, the TOC, seven icons, the addon README and the MIT licence. An independent check verifies every file and its contents before the ZIP goes into `dist/`. The seven bundled icons can be regenerated with the C# source in `tools/GlimmerArt.cs`.
+The packaging script takes the version and module list from the TOC and bundles those modules, the TOC, seven icons, the alert sounds, the addon README and the MIT licence. An independent check verifies every file and its contents before the ZIP goes into `dist/`.
+
+The bundled icons can be regenerated from `tools/GlimmerArt.cs`. To regenerate the original sounds at all ten volume levels, run `python tools/generate_sounds.py` with FFmpeg and its libvorbis encoder available. The game and the packaging script use the bundled files directly.
 
 ## License
 
-The addon, its original icon artwork and its development tools are released under the [MIT License](LICENSE). World of Warcraft and its game artwork are the property of Blizzard Entertainment. Gameplay imagery in the screenshot gallery remains subject to its respective owners’ rights.
+The addon, its original artwork and sounds, and its development tools are released under the [MIT License](LICENSE). World of Warcraft and its game artwork are the property of Blizzard Entertainment. Gameplay imagery in the screenshot gallery remains subject to its respective owners' rights.

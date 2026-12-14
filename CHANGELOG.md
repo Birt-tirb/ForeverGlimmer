@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.9 — 14 December 2026
+
+- Herbs play a soft two-note chime and mining nodes make a short metallic tap when Glimmer first marks them.
+- Open /fglow or click the minimap button to find Gathering sounds. Switch each alert on or off and use Test herb or Test ore to hear it.
+- Both alerts start at 60% volume. Adjust the shared slider in 10% steps or type /fglow volume 40. Set it to 0 to mute both sounds. Your settings carry over between sessions.
+- Staying near a node or briefly looking away and back keeps the alert quiet. Different nodes can still sound separately.
+
 ## 0.2.8 — 13 December 2026
 
 - Fixed a nameplate loop that could cause flickering when Treasure or another marker category was switched off.

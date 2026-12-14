@@ -39,11 +39,13 @@ class PackageTests(unittest.TestCase):
     def test_unexpected_local_files_stay_private(self):
         (self.addon / "scratch.txt").write_text("local notes")
         (self.addon / "Art" / "draft.tga").write_bytes(b"draft")
+        (self.addon / "Sounds" / "draft.ogg").write_bytes(b"draft")
         archive = self.build()
         with ZipFile(archive) as package:
-            self.assertEqual(len(package.namelist()), 21)
+            self.assertEqual(len(package.namelist()), 42)
             self.assertNotIn("ForeverGlimmer/scratch.txt", package.namelist())
             self.assertNotIn("ForeverGlimmer/Art/draft.tga", package.namelist())
+            self.assertNotIn("ForeverGlimmer/Sounds/draft.ogg", package.namelist())
         with ZipFile(archive, "a") as package:
             package.write(self.addon / "scratch.txt", "ForeverGlimmer/scratch.txt")
         self.run_tool("tests/package_check.py", archive, error="scratch.txt")
@@ -51,7 +53,8 @@ class PackageTests(unittest.TestCase):
     def test_missing_sources_do_not_replace_a_good_build(self):
         archive = self.build()
         original = archive.read_bytes()
-        for name in ("QuestKills.lua", "Art/loot.tga", "README.md", "../LICENSE"):
+        for name in ("QuestKills.lua", "Sounds.lua", "Sounds/herb-10.ogg", "Sounds/ore-100.ogg",
+                     "Art/loot.tga", "README.md", "../LICENSE"):
             with self.subTest(name=name):
                 source = self.addon / name
                 content = source.read_bytes()
@@ -60,6 +63,14 @@ class PackageTests(unittest.TestCase):
                 self.run_tool("tests/package_check.py", archive, error=source.name)
                 self.assertEqual(archive.read_bytes(), original)
                 source.write_bytes(content)
+
+    def test_reject_invalid_or_duplicate_audio(self):
+        sound = self.addon / "Sounds" / "ore-30.ogg"
+        sound.write_bytes(sound.read_bytes()[:-1])
+        self.run_tool("tools/package.py", error="Truncated Ogg page")
+        sound.write_bytes((self.addon / "Sounds" / "herb-40.ogg").read_bytes())
+        self.run_tool("tools/package.py", error="Duplicate gathering alerts")
+        self.assertFalse(list((self.root / "dist").glob("*.zip")))
 
     def test_toc_cannot_silently_drop_a_module(self):
         toc = self.addon / "ForeverGlimmer.toc"

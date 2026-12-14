@@ -379,7 +379,8 @@ function ns.Detect(withoutPlate)
     if objectID or read(UnitIsGameObject, target) == true
         or (alternate and read(UnitIsGameObject, alternate) == true) then
         local category, name = objectInfo(plate, alternate, objectID, templateID(guid) and guid or alternateGUID)
-        return category, plate, name, objectID
+        local identity = guid or alternateGUID
+        return category, plate, name, objectID, type(identity) == "string" and identity or nil
     end
     if canLootCorpse(target, guid or alternateGUID) or (alternate and canLootCorpse(alternate, alternateGUID or guid)) then
         return "loot", plate, plainText(read(UnitName, target))

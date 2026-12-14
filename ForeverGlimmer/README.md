@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.8 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.9 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
@@ -24,6 +24,14 @@ For the green leaf, click **Edit** beside **Herb**. **Hide WoW icon while Glimme
 Drag **World icon height** towards **Lower** or **Higher** to move an individual category by up to 120 UI pixels from its automatic position. **Reset height** returns it to zero. Glimmer still allows room for a visible name or health bar. The **Nearby** cue keeps its fixed position when WoW supplies no usable object anchor.
 
 To update, close WoW, extract over the existing addon folder, and relaunch. Version 0.2 settings carry over. For a direct update from 0.1.0, the old 26-pixel default moves to 56 on first load.
+
+## Gathering sounds
+
+When Glimmer first marks a herb, you hear a soft rising chime. A mining node makes a short metallic tap. Automatic alerts follow the active Herb and Ore markers, including the **Nearby** cue. Glimmer stays quiet while you remain on the same node and suppresses repeats for eight seconds after the last sighting. It uses the object's unique ID when available so two different nodes of the same type can alert separately.
+
+Open `/fglow` or click the minimap button. Under **Gathering sounds**, click **Herb** or **Ore** to switch that sound on or off without changing its icon. Use **Test herb** or **Test ore** to hear a sample even if automatic alerts are off. Both sounds start enabled at **60%**. The shared slider runs from **0%** (muted, including previews) to **100%** in 10% steps.
+
+If the tests are silent, check that sound and sound effects are enabled in WoW. Glimmer plays its sounds through the effects channel and leaves your game volume settings alone.
 
 ## Icons
 
@@ -56,6 +64,7 @@ Glimmer requests 60 yards for interaction reporting and object nameplates, keeps
 | `/fglow size loot 40` | Set only the loot pouch to 40. Other category keys are `quest`, `interact`, `herb`, `ore`, `treasure` and `fish`. |
 | `/fglow size loot default` | Make the loot pouch follow the default size again. |
 | `/fglow opacity 70` | Set opacity from 20 to 100 percent. |
+| `/fglow volume 40` | Set gathering volume to the nearest 10%. Use `/fglow volume` to check the current setting or `/fglow volume 0` to mute both alerts. |
 | `/fglow off` or `/fglow on` | Disable or enable live markers. |
 | `/fglow status` | Print icon settings, current marker and the game's configured interaction and object-nameplate distances. |
 | `/fglow inspect` | Show the available name, object ID and category for the current interaction target. This helps identify a node that still displays the hand. |

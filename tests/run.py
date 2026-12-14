@@ -171,6 +171,16 @@ def suite(name, journal=False):
     return load_addon(setup).execute((qa / f"{name}.lua").read_text(encoding="utf-8"), name="@" + name)
 
 
+if "Sounds.lua" in modules and "Main.lua" in modules:
+    checks += suite("sound_checks")
+    for volume in (0, 30, 100):
+        restored = load_addon("ForeverGlimmerDB={sounds={herb=false,ore=true}}")
+        restored.globals().ForeverGlimmerDB.soundVolume = volume
+        restored.execute('QA.fire("ADDON_LOADED","ForeverGlimmer"); QA.fire("PLAYER_LOGIN"); QA.command("")')
+        assert restored.eval("ForeverGlimmerVolumeSlider:GetValue()") == volume
+        assert restored.eval("not NS.db.sounds.herb and NS.db.sounds.ore")
+        checks += 1
+
 if "Interaction.lua" in modules and "Main.lua" in modules:
     checks += suite("interaction_plate_checks")
     checks += suite("setting_safety_checks")

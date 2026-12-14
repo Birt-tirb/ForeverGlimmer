@@ -3,6 +3,9 @@ local panel, master, allNativeState, sizeValue, opacityValue
 local sampleIcon, sampleCaption, sampleCategory
 local slider, scope, allSizes, resetSize
 local controls, placement, heightSlider, heightValue, heightReset, nativeState
+local volumeSlider, volumeValue
+local soundRows = {}
+local soundHeight = 88
 local selected, syncing
 local rows = {}
 
@@ -98,12 +101,12 @@ local function editSize(value)
     end
 end
 
-local function createSlider(parent, name, width, low, high, setter)
+local function createSlider(parent, name, width, low, high, setter, step)
     local control = CreateFrame("Slider", name, parent)
     control:SetSize(width, 24)
     control:SetOrientation("HORIZONTAL")
     control:SetMinMaxValues(low, high)
-    control:SetValueStep(1)
+    control:SetValueStep(step or 1)
     control:SetObeyStepOnDrag(true)
     control:EnableMouse(true)
     local track = control:CreateTexture(nil, "BACKGROUND")
@@ -119,6 +122,43 @@ local function createSlider(parent, name, width, low, high, setter)
         if not syncing then setter(math.floor(value + 0.5)) end
     end)
     return control
+end
+
+local function createSoundRow(parent, key, title, x)
+    local toggle = flatButton(parent, 134, 32, "ForeverGlimmerSound_" .. key)
+    toggle:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -40)
+    local icon = toggle:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(ns.IconPath(key))
+    icon:SetSize(24, 24)
+    icon:SetPoint("CENTER", toggle, "LEFT", 19, 0)
+    label(toggle, "GameFontHighlight", title, "LEFT", 38, 0)
+    local state = label(toggle, "GameFontNormalSmall", "", "RIGHT", -9, 0)
+    toggle:SetScript("OnClick", function()
+        ns.SetSoundEnabled(key, not ns.db.sounds[key])
+    end)
+    local test = flatButton(parent, 82, 32, "ForeverGlimmerTest_" .. key)
+    test:SetPoint("LEFT", toggle, "RIGHT", 2, 0)
+    label(test, "GameFontHighlightSmall", "Test " .. title:lower(), "CENTER", 0, 0)
+    test:SetScript("OnClick", function() ns.PreviewSound(key) end)
+    soundRows[key] = {state = state, icon = icon, test = test}
+end
+
+local function createSoundEditor()
+    local group = CreateFrame("Frame", nil, panel)
+    group:SetSize(448, soundHeight)
+    group:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 20, 0)
+    local rule = group:CreateTexture(nil, "BORDER")
+    rule:SetPoint("TOPLEFT")
+    rule:SetPoint("TOPRIGHT")
+    rule:SetHeight(1)
+    rule:SetColorTexture(0.33, 0.37, 0.35, 1)
+    label(group, "GameFontNormal", "Gathering sounds", "TOPLEFT", 0, -15)
+    label(group, "GameFontHighlightSmall", "Volume", "TOPLEFT", 146, -16)
+    volumeSlider = createSlider(group, "ForeverGlimmerVolumeSlider", 185, 0, 100, ns.SetSoundVolume, 10)
+    volumeSlider:SetPoint("TOPLEFT", group, "TOPLEFT", 205, -10)
+    volumeValue = label(group, "GameFontHighlight", "", "TOPRIGHT", 0, -15)
+    createSoundRow(group, "herb", "Herb", 0)
+    createSoundRow(group, "ore", "Ore", 230)
 end
 
 local function createSizeEditor()
@@ -200,8 +240,19 @@ function ns.RefreshPanel()
     scope:SetText(selected and (selected.label .. (overridden and "" or " (default)")) or "All icons")
     syncing = true
     slider:SetValue(value)
+    local volume = ns.db.soundVolume
+    volumeSlider:SetValue(volume)
+    volumeValue:SetText(volume == 0 and "Muted" or volume .. "%")
+    for soundKey, row in pairs(soundRows) do
+        local enabled = ns.db.sounds[soundKey]
+        row.icon:SetAlpha(enabled and 1 or 0.28)
+        row.state:SetText(enabled and "On" or "Off")
+        row.state:SetTextColor(0.67, enabled and 0.82 or 0.64, 0.68)
+        row.test:SetEnabled(volume > 0)
+        row.test:SetAlpha(volume > 0 and 1 or 0.45)
+    end
     placement:SetShown(selected ~= nil)
-    local height = selected and 549 or 444
+    local height = (selected and 549 or 444) + soundHeight
     if panel:GetHeight() ~= height then panel:SetHeight(height) end
     panel:SetScale(math.min(1, UIParent:GetWidth() / panel:GetWidth(), UIParent:GetHeight() / height))
     if selected then
@@ -237,7 +288,7 @@ function ns.OpenPanel()
     end
     panel = CreateFrame("Frame", "ForeverGlimmerPanel", UIParent)
     panel:SetFrameStrata("DIALOG")
-    panel:SetSize(490, 444)
+    panel:SetSize(490, 444 + soundHeight)
     panel:SetPoint("CENTER")
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
@@ -292,6 +343,7 @@ function ns.OpenPanel()
     createSizeEditor()
     createPlacementEditor()
     opacityValue = createOpacityStepper()
+    createSoundEditor()
     table.insert(UISpecialFrames, "ForeverGlimmerPanel")
     ns.RefreshPanel()
     panel:Show()

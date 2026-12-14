@@ -45,6 +45,7 @@ local function initialize()
     db.size = clamp(db.size, minimumSize, maximumSize, defaultSize)
     db.sizeRevision = 2
     db.opacity = clamp(db.opacity, 20, 100, 85)
+    ns.InitSounds(db)
     if type(db.categories) ~= "table" then db.categories = {} end
     if type(db.categorySizes) ~= "table" then db.categorySizes = {} end
     if type(db.categoryHeights) ~= "table" then db.categoryHeights = {} end
@@ -141,7 +142,7 @@ end
 -- Capture the fallback *before* requesting a plate. While it is visible even
 -- the softinteract tooltip can carry information that vanishes on release.
 local function markerCategory()
-    local key, plate, name = ns.Detect()
+    local key, plate, name, _, guid = ns.Detect()
     if unplated and ns.TargetIdentity() ~= unplated.identity then unplated = nil end
     if unplated and unplated.hidden then
         if ns.db.categories[unplated.hidden] then
@@ -165,7 +166,7 @@ local function markerCategory()
             unplated.hidden, unplated.released = key, GetTime()
         end
     end
-    return key, plate
+    return key, plate, guid, name
 end
 
 local function updateMarker()
@@ -174,7 +175,8 @@ local function updateMarker()
         clearInteraction()
         return
     end
-    local key, plate = markerCategory()
+    local key, plate, guid, name = markerCategory()
+    ns.ObserveGatheringNode(key, guid, name)
     -- The selected object's name, tooltip or loot status can change without
     -- its GUID changing. Keep checking just this target, even if filtered.
     local interval = key == "interact" and 0.30 or key == "loot" and 0.50 or 1.50
@@ -372,6 +374,13 @@ SlashCmdList.FOREVERGLIMMER = function(input)
     elseif command == "opacity" and tonumber(value) then
         ns.SetOpacity(tonumber(value))
         say("Icon opacity " .. ns.db.opacity .. "%.")
+    elseif command == "volume" then
+        if value ~= "" and not tonumber(value) then
+            say("Use /fglow volume 60, or /fglow volume 0 to mute.")
+            return
+        end
+        if value ~= "" then ns.SetSoundVolume(value) end
+        say("Gathering volume " .. ns.db.soundVolume .. "%.")
     elseif command == "inspect" then
         say(ns.InspectTarget())
     elseif command == "status" then
@@ -382,7 +391,7 @@ SlashCmdList.FOREVERGLIMMER = function(input)
         say(("Range settings in yards: interaction %s, object nameplates %s."):format(
             tostring(interaction or "unavailable"), tostring(plate or "unavailable")))
     else
-        say("/fglow opens settings. Commands: preview, on, off, size 16-96, opacity 20-100, status, inspect.")
+        say("/fglow opens settings. Commands: preview, on, off, size 16-96, opacity 20-100, volume 0-100, status, inspect.")
     end
 end
 

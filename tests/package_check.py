@@ -13,16 +13,40 @@ def require(condition, detail):
         raise ValueError(detail)
 
 
+def vorbis_audio(name, data):
+    # Check whole Ogg pages, excluding serial numbers, checksums and Vorbis
+    # metadata when comparing alerts. Different tags can hide duplicate audio.
+    at = flags = 0
+    audio = bytearray()
+    while at < len(data):
+        require(data[at:at+5] == b"OggS\x00" and at + 27 <= len(data), f"Invalid Ogg page: {name}")
+        flags, granule = struct.unpack_from("<Bq", data, at+5)
+        start = at + 27 + data[at+26]
+        end = start + sum(data[at+27:start])
+        require(end <= len(data), f"Truncated Ogg page: {name}")
+        if at == 0:
+            require(flags == 2 and data[start:end].startswith(b"\x01vorbis"), f"Invalid Vorbis header: {name}")
+        elif flags & 4:
+            require(end == len(data) and granule > 0, f"Invalid Ogg ending: {name}")
+        # Vorbis audio packets start on a new page after the setup header.
+        if granule > 0:
+            audio.extend(data[start:end])
+        at = end
+    require(audio and flags & 4, f"Missing Vorbis audio or ending: {name}")
+    return hashlib.sha256(audio).digest()
+
+
 root = Path(__file__).resolve().parents[1]
 src = root / "ForeverGlimmer"
 # Keep this contract independent of the builder and the source directory contents.
 modules = [
-    "Detection.lua", "Interaction.lua", "Placement.lua", "Main.lua", "Panel.lua", "Options.lua",
+    "Detection.lua", "Interaction.lua", "Placement.lua", "Sounds.lua", "Main.lua", "Panel.lua", "Options.lua",
     "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
 ]
 icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish")]
+sounds = [f"Sounds/{kind}-{level}.ogg" for kind in ("herb", "ore") for level in range(10, 101, 10)]
 files = {}
-for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons]:
+for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons, *sounds]:
     source = root / "LICENSE" if name == "LICENSE" else src / name
     require(source.is_file() and source.resolve() == source, f"Missing or linked release file: {name}")
     files[name] = source.read_bytes()
@@ -49,6 +73,9 @@ for name in icons:
     require(all(alpha[i] == 0 for i in (0, width - 1, len(alpha) - width, len(alpha) - 1)),
             f"Opaque corner: {name}")
 print("Seven distinct transparent 128 x 128 TGA glyphs and TOC verified")
+
+require(len({vorbis_audio(name, files[name]) for name in sounds}) == 20, "Duplicate gathering alerts")
+print("Twenty distinct Ogg Vorbis gathering alerts verified")
 
 path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / f"ForeverGlimmer-{version}.zip"
 with zipfile.ZipFile(path) as release:

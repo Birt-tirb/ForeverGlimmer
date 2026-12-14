@@ -22,6 +22,10 @@ if not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*\.lua", name) for name in modules
 icons = ("fish", "herb", "interact", "loot", "ore", "quest", "treasure")
 sources = {name: addon / name for name in ("ForeverGlimmer.toc", "README.md", *modules)}
 sources.update({f"Art/{key}.tga": addon / "Art" / f"{key}.tga" for key in icons})
+for kind in ("herb", "ore"):
+    for level in range(10, 101, 10):
+        sound = f"Sounds/{kind}-{level}.ogg"
+        sources[sound] = addon / sound
 sources["LICENSE"] = root / "LICENSE"
 for source in sources.values():
     if not source.is_file() or source.resolve() != source or not source.stat().st_size:
