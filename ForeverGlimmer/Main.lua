@@ -19,6 +19,7 @@ ns.categories = {
     { key = "ore", label = "Ore" },
     { key = "loot", label = "Loot" },
     { key = "fish", label = "Fishing" },
+    { key = "mail", label = "Mail" },
 }
 local labels = {}
 for _, category in ipairs(ns.categories) do
@@ -50,6 +51,11 @@ local function initialize()
     if type(db.categorySizes) ~= "table" then db.categorySizes = {} end
     if type(db.categoryHeights) ~= "table" then db.categoryHeights = {} end
     if type(db.hideNativeIcons) ~= "table" then db.hideNativeIcons = {} end
+    -- Mailboxes used the hand before 0.2.10. Respect the previous native
+    -- icon choice on upgrade, including a saved "Hide WoW icons" for all.
+    if db.categories.mail == nil and db.hideNativeIcons.mail == nil then
+        db.hideNativeIcons.mail = db.hideNativeIcons.interact
+    end
     for _, category in ipairs(ns.categories) do
         db.categories[category.key] = db.categories[category.key] ~= false
         db.categorySizes[category.key] = clamp(db.categorySizes[category.key], minimumSize, maximumSize, nil)

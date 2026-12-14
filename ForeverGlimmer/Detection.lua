@@ -12,6 +12,26 @@ local objectKinds = {
     [180682] = "fish", [180683] = "fish", -- Oily Blackmouth and Firefin Snapper schools
 }
 
+-- Forever uses distinct mailbox templates even within the same city.
+-- https://db.icy-veins.com/wow-forever/objects/mailbox/
+for _, id in ipairs({
+    32349, 142075, 142089, 142093, 142094, 142095, 142102, 142103, 142109, 142110,
+    142111, 142117, 142119, 143981, 143982, 143983, 143984, 143985, 143986, 143987,
+    143988, 143989, 143990, 144011, 144112, 144125, 144128, 144129, 144130, 144131,
+    144179, 153578, 153716, 157637, 163313, 163645, 164618, 164840, 171556, 171699,
+    171752, 173047, 173221, 176319, 176324, 176404, 177044, 178864, 179895, 179896,
+    180451, 181236, 181639, 556646, 556693, 560880, 560881, 560883, 560884, 560885,
+    560886, 560887, 560888, 560901, 561073, 561074, 561075, 602722, 642744, 642745,
+    644436, 644437, 644438, 644439, 644440, 644441, 644488, 650428, 650577, 650593,
+    650666, 651604, 652323, 652324, 655669, 656700, 656748, 657031, 658827, 658919,
+    658920, 658921, 658922, 658923, 658924, 658925, 658926, 658927, 658970, 659159,
+    659816, 659829, 659837, 696264, 696265, 696266, 696267, 696268, 696269, 696270,
+    696271, 696272, 696273, 696274, 696275, 696276, 696277, 696278, 696279, 696280,
+    696281, 696374, 696434, 696607, 696751, 703257, 703896,
+}) do
+    objectKinds[id] = "mail"
+end
+
 -- Object template IDs identify gathering nodes across client languages. In
 -- Forever even a starting area can use several IDs for the same herb.
 local herbNames = {
@@ -44,7 +64,7 @@ local oreNames = {
 
 local cursorKinds = {
     GatherHerbs = "herb", Herb = "herb", Mine = "ore", Mining = "ore",
-    QuestInteract = "quest",
+    QuestInteract = "quest", Mail = "mail",
     -- Mark ordinary cursor aliases explicitly so their file IDs cannot be
     -- mistaken for a gathering cursor if a client uses shared atlas artwork.
     Interact = false, OpenHand = false, Point = false, Pickup = false,
@@ -57,6 +77,7 @@ local namedKinds = {
     ["Large Battered Chest"] = "treasure", ["Large Solid Chest"] = "treasure",
     ["Dented Chest"] = "treasure",
     ["Fishing Bobber"] = "fish",
+    ["Mailbox"] = "mail",
 }
 local cursorKeys = {}
 local probe

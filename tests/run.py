@@ -29,7 +29,8 @@ checks = runtime.globals().qaPassed
 if "Detection.lua" in modules:
     numeric = load_addon("""
         local files={crosshair_mine_32=901, crosshair_gatherherbs_32=902,
-                     cursor_gatherherbs_32=903, cursor_interact_32=903}
+                     cursor_gatherherbs_32=903, cursor_interact_32=903,
+                     cursor_mail_32=904, crosshair_mail_32=903}
         C_Texture.GetAtlasInfo=function(atlas)
             local id=files[string.lower(atlas)]
             if id then return {file=id} end
@@ -40,7 +41,7 @@ if "Detection.lua" in modules:
         end
     """)
     numeric.execute('QA.target({kind="object"})')
-    for atlas_id, expected in [(901,"ore"), (902,"herb"), (903,"interact")]:
+    for atlas_id, expected in [(901,"ore"), (902,"herb"), (903,"interact"), (904,"mail")]:
         numeric.globals().QA.cursorFile = atlas_id
         assert numeric.globals().NS.Detect()[0] == expected, f"cursor texture {atlas_id}"
         checks += 1
@@ -90,6 +91,17 @@ if "Main.lua" in modules:
         checks += 1
     if "NativeIcon.lua" in modules:
         login = 'QA.fire("ADDON_LOADED","ForeverGlimmer"); QA.fire("PLAYER_LOGIN")'
+        upgraded = load_addon('ForeverGlimmerDB={hideNativeIcons={interact=true}}')
+        upgraded.execute(login)
+        assert upgraded.globals().NS.ShouldHideNativeIcon("mail") is True
+        upgraded.globals().NS.SetHideNativeIcon("mail", False)
+        assert upgraded.globals().NS.ShouldHideNativeIcon("interact") is True
+        checks += 1
+        saved_mail = load_addon('ForeverGlimmerDB={categories={mail=false},hideNativeIcons={interact=true,mail=false}}')
+        saved_mail.execute(login)
+        assert saved_mail.globals().NS.ShouldHideNativeIcon("mail") is False
+        assert saved_mail.globals().ForeverGlimmerDB.categories.mail is False
+        checks += 1
         previous = load_addon("""
             ForeverGlimmerDB={sizeRevision=2,size=61,categoryHeights={herb=-52},categorySizes={loot=72}}
         """)

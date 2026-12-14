@@ -105,6 +105,28 @@ for _, event in ipairs({true, false}) do
     end)
 end
 
+check("late mailbox names replace the hand and use independent marker settings", function()
+    local box = {kind="object",id=93003,cursor="cursor_interact_32"}
+    selectTarget(box)
+    QA.advance(2)
+    assert(visible("interact"))
+    box.name = "Mailbox"
+    QA.advance(.5)
+    assert(visible("mail"))
+    QA.command("size mail 42")
+    assert(marker:GetWidth() == 42 and NS.GetIconSize("interact") == NS.db.size)
+    NS.SetCategory("mail", false)
+    QA.advance(2)
+    assert(not marker:IsVisible() and not enabled())
+    selectTarget({kind="object",name="Lever"})
+    assert(visible("interact"))
+    NS.SetCategory("mail", true)
+    NS.SetCategory("interact", false)
+    selectTarget({kind="object",id=659816})
+    assert(visible("mail") and marker:GetWidth() == 42)
+    NS.SetCategory("interact", true)
+end)
+
 check("settled treasure reattaches to the same plate after a temporary hide", function()
     local plate = selectTarget({kind="object", id=626718})
     QA.advance(2)

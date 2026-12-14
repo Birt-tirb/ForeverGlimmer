@@ -1,8 +1,8 @@
 # Forever Glimmer
 
-![Forever Glimmer's seven marker icons for quests, interactions, herbs, ore, treasure, loot and fishing](docs/screenshots/00-icon-guide.png)
+![Forever Glimmer's eight marker icons for quests, interactions, herbs, ore, treasure, loot, fishing and mailboxes](docs/screenshots/00-icon-guide.png)
 
-Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A leaf marks a herb, a crystal marks ore, and a gold **!** marks quest pickups, enemies you need to defeat and enemies whose tooltip identifies an item you still need to collect. The hand, chest, pouch and bobber distinguish usable world objects, treasure, lootable corpses and fishing targets.
+Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A sealed envelope marks a mailbox, a leaf marks a herb and a crystal marks ore. A gold **!** marks quest pickups, enemies you need to defeat and enemies whose tooltip identifies an item you still need to collect. The hand, chest, pouch and bobber distinguish other usable world objects, treasure, lootable corpses and fishing targets.
 
 [See the markers in game](docs/screenshots/README.md)
 
@@ -37,7 +37,7 @@ python tests/package_regression.py
 python tools/package.py
 ```
 
-The packaging script takes the version and module list from the TOC and bundles those modules, the TOC, seven icons, the alert sounds, the addon README and the MIT licence. An independent check verifies every file and its contents before the ZIP goes into `dist/`.
+The packaging script takes the version and module list from the TOC and bundles those modules, the TOC, eight icons, the alert sounds, the addon README and the MIT licence. An independent check verifies every file and its contents before the ZIP goes into `dist/`.
 
 The bundled icons can be regenerated from `tools/GlimmerArt.cs`. To regenerate the original sounds at all ten volume levels, run `python tools/generate_sounds.py` with FFmpeg and its libvorbis encoder available. The game and the packaging script use the bundled files directly.
 

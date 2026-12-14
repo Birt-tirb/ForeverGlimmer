@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.9 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.10 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
@@ -17,7 +17,7 @@ Ground pickups can show the gold **!** even when WoW gives them the ordinary han
 
 Move the **All icons** slider to change the default size. Click **Edit** beside a category to change its own size and placement. **Use default** links its size back to the shared slider. The preview shows the selected size, and an active world marker moves as you adjust its height.
 
-**Hide WoW icons** sits beside **Markers on** at the top of the main panel. It controls all seven categories. **Mixed** means some categories hide the WoW icon and others show it. Click **Mixed** or **Off** to turn hiding on for all categories. Click **On** to turn it off for all. To change a single category, use its **Edit** button. Existing choices carry over when you update.
+**Hide WoW icons** sits beside **Markers on** at the top of the main panel. It controls all eight categories. **Mixed** means some categories hide the WoW icon and others show it. Click **Mixed** or **Off** to turn hiding on for all categories. Click **On** to turn it off for all. To change a single category, use its **Edit** button. Existing choices carry over when you update.
 
 For the green leaf, click **Edit** beside **Herb**. **Hide WoW icon while Glimmer is shown** starts on for herbs. Glimmer temporarily hides the native soft-target artwork when it can place a leaf at the herb and restores the previous setting when the replacement goes away. Changes restricted by combat finish when combat ends. Each other category starts with this option off and has its own toggle. If a separate friendly or enemy target also needs WoW's shared world-space icon setting, Glimmer leaves that layer visible for both.
 
@@ -44,6 +44,9 @@ If the tests are silent, check that sound and sound effects are enabled in WoW. 
 | Amber chest | A recognised treasure chest. |
 | Mauve pouch | A dead non-player unit that the game says you can loot. |
 | Blue bobber | A recognised fishing bobber or school when selected as the interaction target. |
+| Sealed envelope | A mailbox. The marker appears whether or not you have unread mail. |
+
+Use **Mail** to toggle mailbox markers independently of **Interact**. Click **Edit** beside **Mail** to change the envelope's size, height or native WoW icon visibility. On upgrade, Mail starts with the native icon choice you used for Interact. Glimmer recognises mailbox object IDs across languages. It can also use the mail cursor or the exact English name **Mailbox**. An active quest objective still gets the gold **!**.
 
 The resource icons also cover Forever starter nodes such as Wilted Peacebloom, Stunted Silverleaf and Poor Copper Vein. A plain hand can change to a leaf or crystals while approaching the same target as WoW supplies more information. If a node continues to show a hand, stand beside it and type `/fglow inspect` to see what the game reported.
 
@@ -61,7 +64,8 @@ Glimmer requests 60 yards for interaction reporting and object nameplates, keeps
 | --- | --- |
 | `/fglow` or `/fglow preview` | Open the icon size slider, visibility controls and actual-size preview. Drag the panel to move it and press Escape to close it. |
 | `/fglow size 72` | Set the default size from 16 to 96 UI pixels. Categories with their own sizes keep those settings. |
-| `/fglow size loot 40` | Set only the loot pouch to 40. Other category keys are `quest`, `interact`, `herb`, `ore`, `treasure` and `fish`. |
+| `/fglow size mail 48` | Set only the mailbox envelope to 48. Other category keys are `quest`, `interact`, `herb`, `ore`, `treasure`, `loot` and `fish`. |
+| `/fglow size loot 40` | Set only the loot pouch to 40. |
 | `/fglow size loot default` | Make the loot pouch follow the default size again. |
 | `/fglow opacity 70` | Set opacity from 20 to 100 percent. |
 | `/fglow volume 40` | Set gathering volume to the nearest 10%. Use `/fglow volume` to check the current setting or `/fglow volume 0` to mute both alerts. |

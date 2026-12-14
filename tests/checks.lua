@@ -134,6 +134,7 @@ local cases={
     {"treasure",{kind="object",id=2843}},
     {"loot",{kind="creature",dead=true,lootable=true}},
     {"fish",{kind="object",id=35591}},
+    {"mail",{kind="object",id=142102,cursor="cursor_interact_32"}},
     {"interact",{kind="object",name="Odd old lever"}},
 }
 if NS.Detect then
@@ -192,6 +193,32 @@ if NS.Detect then
     end)
     check("generic pickup gets universal hand",function()
         QA.target({kind="object",cursor="cursor_pickup_32"}); eq(NS.Detect(),"interact")
+    end)
+    check("mailbox templates work without a name, plate or mail cursor",function()
+        for _,id in ipairs({32349,144129,650428,659829,703896}) do
+            QA.target({kind="object",id=id,plate=false}); eq(NS.Detect(),"mail")
+        end
+    end)
+    check("mail cursor variants and exact names identify unknown mailbox templates",function()
+        for _,obj in ipairs({
+            {cursor="cursor_mail_32"}, {cursor="crosshair_unablemail_32"},
+            {name="Mailbox",cursor="cursor_interact_32"},
+            {lines={{type=0,leftText="|cffffffffMailbox|r"}}},
+        }) do
+            obj.kind="object"; QA.target(obj); eq(NS.Detect(),"mail")
+        end
+    end)
+    check("quest signals take priority over mailbox appearances",function()
+        QA.target({kind="object",id=142075,quest=true,cursor="cursor_mail_32"})
+        eq(NS.Detect(),"quest")
+        QA.target({kind="object",name="Mailbox",cursor="cursor_questinteract_32"})
+        eq(NS.Detect(),"quest")
+    end)
+    check("unrelated objects and living NPCs do not receive an envelope",function()
+        QA.target({kind="object",id=560882,name="Mailbox Key",lines={{leftText="Key"},{leftText="Mailbox"}}})
+        eq(NS.Detect(),"interact")
+        QA.target({kind="creature",name="Mailbox",cursor="cursor_mail_32"})
+        eq(NS.Detect(),nil)
     end)
     check("non-numeric GUID fields allow known object template",function()
         QA.target({kind="object"}); local original=UnitGUID
@@ -634,7 +661,7 @@ if NS.SetCategory and NS.SetEnabled then
         eq(NS.GetIconSize("loot"),84); eq(ForeverGlimmerDB.categorySizes.loot,nil)
         eq(marker:GetWidth(),84); QA.command("size 32")
     end)
-    check("category size is bounded independently for all seven categories",function()
+    check("category size is bounded independently for every category",function()
         for _,cat in ipairs(NS.categories) do
             NS.SetCategorySize(cat.key,3); eq(NS.GetIconSize(cat.key),16)
             NS.SetCategorySize(cat.key,222); eq(NS.GetIconSize(cat.key),96)
@@ -668,10 +695,10 @@ if NS.SetCategory and NS.SetEnabled then
         assert(not text:find(UnitGUID("softinteract"),1,true))
         QA.target(nil); n=#QA.chats; QA.command("inspect"); assert(#QA.chats>n)
     end)
-    check("persistent gallery lists all seven original glyphs",function()
+    check("persistent gallery lists every glyph",function()
         QA.command("preview"); QA.advance(2)
         local panel=assert(ForeverGlimmerPanel); assert(panel:IsVisible())
-        for _,key in ipairs({"quest","interact","herb","ore","treasure","loot","fish"}) do
+        for _,key in ipairs({"quest","interact","herb","ore","treasure","loot","fish","mail"}) do
             assert(visibleArt(panel,key),"no "..key.." preview")
         end
         QA.command("preview"); QA.advance(5); assert(panel:IsVisible())

@@ -19,7 +19,7 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
 modules = [line.strip() for line in manifest if line.strip() and not line.startswith("#")]
 if not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*\.lua", name) for name in modules):
     raise ValueError("Expected plain Lua module names in ForeverGlimmer.toc")
-icons = ("fish", "herb", "interact", "loot", "ore", "quest", "treasure")
+icons = ("fish", "herb", "interact", "loot", "mail", "ore", "quest", "treasure")
 sources = {name: addon / name for name in ("ForeverGlimmer.toc", "README.md", *modules)}
 sources.update({f"Art/{key}.tga": addon / "Art" / f"{key}.tga" for key in icons})
 for kind in ("herb", "ore"):

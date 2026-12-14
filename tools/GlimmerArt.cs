@@ -9,8 +9,8 @@ using System.Text.RegularExpressions;
 internal sealed class GlimmerArt
 {
     const int Unit = 8;
-    static readonly string[] Keys = {"quest","interact","herb","ore","treasure","loot","fish"};
-    static readonly string[] Labels = {"Quest","Interact","Herb","Ore","Treasure","Loot","Fishing"};
+    static readonly string[] Keys = {"quest","interact","herb","ore","treasure","loot","fish","mail"};
+    static readonly string[] Labels = {"Quest","Interact","Herb","Ore","Treasure","Loot","Fishing","Mail"};
 
     static Color C(string html) { return ColorTranslator.FromHtml(html); }
     static GraphicsPath PathFrom(string path)
@@ -111,6 +111,17 @@ internal sealed class GlimmerArt
                     Line(g,"M 23 35 C 25 31 27 30 29 29","#FFF1CF",2);
                     Line(g,"M 27 53 C 20 54 15 53 11 51 M 36 53 C 42 53 47 51 50 49","#98C4C9",2.6f);
                     break;
+                case "mail":
+                    Shape(g,"M 5 18 L 54 11 L 59 46 L 10 53 Z","#CFAB76","#382D29",3.5f);
+                    Shape(g,"M 7 21 L 27 34 L 11 49 Z","#E7C892");
+                    Shape(g,"M 11 51 L 30 31 L 57 45 Z","#F0D8A4");
+                    Line(g,"M 11 50 L 29 32 M 37 31 L 57 45","#896243",2.3f);
+                    Shape(g,"M 7 20 L 53 13 L 35 36 L 30 37 Z","#FAE8B9");
+                    Line(g,"M 7 20 L 30 37 L 35 36 L 53 13","#594032",2.8f);
+                    Line(g,"M 13 20 L 45 15.5","#FFF7D8",2.2f);
+                    Shape(g,"M 25 35 C 24 31 27 27 32 27 C 37 26 41 30 40 35 C 41 39 37 42 33 41 C 28 43 24 39 25 35 Z","#B3483F","#542E29",2.3f);
+                    Line(g,"M 28 35 C 28 32 30 30 33 30","#EE8B68",2.4f);
+                    break;
             }
         }
         return image;
@@ -183,7 +194,7 @@ internal sealed class GlimmerArt
             g.FillPolygon(gold,new[]{new Point(500,117),new Point(505,121),new Point(500,125),new Point(495,121)});
             for(int i=0;i<Keys.Length;i++)
             {
-                int x=101+133*i;
+                int x=94+116*i;
                 using(var hi=Glyph(Keys[i])) using(var icon=Reduce(hi,128)) using(var show=Reduce(hi,66)) {
                     Tga(icon,Path.Combine(art,Keys[i]+".tga"));
                     g.DrawImageUnscaled(show,x-33,149);

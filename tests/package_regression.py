@@ -42,7 +42,8 @@ class PackageTests(unittest.TestCase):
         (self.addon / "Sounds" / "draft.ogg").write_bytes(b"draft")
         archive = self.build()
         with ZipFile(archive) as package:
-            self.assertEqual(len(package.namelist()), 42)
+            self.assertEqual(len(package.namelist()), 43)
+            self.assertIn("ForeverGlimmer/Art/mail.tga", package.namelist())
             self.assertNotIn("ForeverGlimmer/scratch.txt", package.namelist())
             self.assertNotIn("ForeverGlimmer/Art/draft.tga", package.namelist())
             self.assertNotIn("ForeverGlimmer/Sounds/draft.ogg", package.namelist())
@@ -54,7 +55,7 @@ class PackageTests(unittest.TestCase):
         archive = self.build()
         original = archive.read_bytes()
         for name in ("QuestKills.lua", "Sounds.lua", "Sounds/herb-10.ogg", "Sounds/ore-100.ogg",
-                     "Art/loot.tga", "README.md", "../LICENSE"):
+                     "Art/loot.tga", "Art/mail.tga", "README.md", "../LICENSE"):
             with self.subTest(name=name):
                 source = self.addon / name
                 content = source.read_bytes()
@@ -63,6 +64,12 @@ class PackageTests(unittest.TestCase):
                 self.run_tool("tests/package_check.py", archive, error=source.name)
                 self.assertEqual(archive.read_bytes(), original)
                 source.write_bytes(content)
+
+    def test_mail_cannot_reuse_the_interact_icon(self):
+        art = self.addon / "Art"
+        shutil.copyfile(art / "interact.tga", art / "mail.tga")
+        self.run_tool("tools/package.py", error="Duplicate glyphs")
+        self.assertFalse(list((self.root / "dist").glob("*.zip")))
 
     def test_reject_invalid_or_duplicate_audio(self):
         sound = self.addon / "Sounds" / "ore-30.ogg"
@@ -81,11 +88,13 @@ class PackageTests(unittest.TestCase):
     def test_incomplete_archive_fails_independent_check(self):
         archive = self.build()
         partial = self.root / "partial.zip"
-        with ZipFile(archive) as package, ZipFile(partial, "w") as output:
-            for name in package.namelist():
-                if name != "ForeverGlimmer/QuestKills.lua":
-                    output.writestr(name, package.read(name))
-        self.run_tool("tests/package_check.py", partial, error="QuestKills.lua")
+        for missing in ("ForeverGlimmer/QuestKills.lua", "ForeverGlimmer/Art/mail.tga"):
+            with self.subTest(missing=missing):
+                with ZipFile(archive) as package, ZipFile(partial, "w") as output:
+                    for name in package.namelist():
+                        if name != missing:
+                            output.writestr(name, package.read(name))
+                self.run_tool("tests/package_check.py", partial, error=missing)
 
 
 if __name__ == "__main__":

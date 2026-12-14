@@ -43,7 +43,7 @@ modules = [
     "Detection.lua", "Interaction.lua", "Placement.lua", "Sounds.lua", "Main.lua", "Panel.lua", "Options.lua",
     "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
 ]
-icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish")]
+icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish", "mail")]
 sounds = [f"Sounds/{kind}-{level}.ogg" for kind in ("herb", "ore") for level in range(10, 101, 10)]
 files = {}
 for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons, *sounds]:
@@ -59,7 +59,7 @@ require([line for line in toc if line.strip() and not line.startswith("#")] == m
         "Unexpected TOC module list or load order")
 version, = [line.split(":", 1)[1].strip() for line in toc if line.startswith("## Version:")]
 
-require(len({hashlib.sha256(files[name]).digest() for name in icons}) == 7, "Duplicate glyphs")
+require(len({hashlib.sha256(files[name]).digest() for name in icons}) == len(icons), "Duplicate glyphs")
 for name in icons:
     data = files[name]
     require(len(data) == 18 + 128 * 128 * 4, f"Unexpected TGA size: {name}")
@@ -72,7 +72,7 @@ for name in icons:
     require(0.04 < coverage < 0.90, f"Unexpected glyph coverage: {name}")
     require(all(alpha[i] == 0 for i in (0, width - 1, len(alpha) - width, len(alpha) - 1)),
             f"Opaque corner: {name}")
-print("Seven distinct transparent 128 x 128 TGA glyphs and TOC verified")
+print(len(icons), "distinct transparent 128 x 128 TGA glyphs and TOC verified")
 
 require(len({vorbis_audio(name, files[name]) for name in sounds}) == 20, "Duplicate gathering alerts")
 print("Twenty distinct Ogg Vorbis gathering alerts verified")

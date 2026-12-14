@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.10 — 14 December 2026
+
+- Mailboxes now show a parchment envelope with a red wax seal. Other usable objects still show the hand, and active quest objectives keep their gold exclamation mark.
+- Open /fglow and choose Edit beside Mail to set the envelope's size, height or WoW icon visibility. You can toggle Mail independently of Interact.
+- Glimmer recognises 127 mailbox IDs and can also use the mail cursor or the exact English name Mailbox. If WoW supplies the name late, the hand changes to an envelope automatically.
+
 ## 0.2.9 — 14 December 2026
 
 - Herbs play a soft two-note chime and mining nodes make a short metallic tap when Glimmer first marks them.
