@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.13 - 16 December 2026
+
+- Expanded the amber chest marker to cover more treasures, including Large Iron Bound Chests, Mithril Bound Chests, Dented Footlockers, coffers and strongboxes.
+- Glimmer checks known object IDs in every language and recognises exact English names when the ID is missing or new. It can update the hand as soon as WoW supplies a matching name.
+- Unfinished quest objectives keep the gold **!**. Known traps, doors and quest givers that share a chest name are excluded from the treasure marker.
+
 ## 0.2.12 — 14 December 2026
 
 - Fixed a hand icon on Fallen Logs during Finding Warmth. The gold **!** now appears as soon as WoW identifies the log, without waiting for you to mouse over it.

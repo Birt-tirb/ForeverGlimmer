@@ -407,4 +407,33 @@ check("repeated queries for a pickup do not rescan the journal",function()
     for _=1,20 do assert(NS.Detect()=="quest") end
     assert(q.scans==scans)
 end)
+check("a treasure follows an unfinished pickup objective without waiting for mouseover",function()
+    journal(listed)
+    selectObject(74447,"Large Iron Bound Chest")
+    verifyCategory("treasure")
+    local pickup = {questID=999999, title="Test pickup", objectives={
+        objective("item","0/1 Large Iron Bound Chest",0,1)}}
+    journal({pickup},"QUEST_ACCEPTED")
+    verifyCategory("quest")
+    pickup.objectives[1] = objective("item","1/1 Large Iron Bound Chest",1,1)
+    journal({pickup})
+    verifyCategory("treasure")
+    journal(listed)
+end)
+check("the plate label or a late tooltip can identify a chest with no GUID",function()
+    selectObject(nil,nil,nil,"Large Solid Chest")
+    verifyCategory("treasure")
+    local node = selectObject(nil)
+    verifyCategory("interact")
+    node.lines = {{type=0,leftText="Dented Footlocker"}}
+    node.noTooltip = false
+    QA.advance(.6)
+    verifyCategory("treasure")
+    NS.SetCategory("treasure",false)
+    QA.advance(.5)
+    assert(not ForeverGlimmerMarker:IsVisible())
+    NS.SetCategory("treasure",true)
+    QA.advance(.5)
+    verifyCategory("treasure")
+end)
 return count

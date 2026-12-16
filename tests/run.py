@@ -204,4 +204,16 @@ if "QuestPlates.lua" in modules and "QuestKills.lua" in modules:
 if "QuestObjects.lua" in modules:
     checks += suite("object_checks", journal=True)
     checks += suite("quest_item_checks", journal=True)
+if "Treasures.lua" in modules:
+    passed, ids, names, excluded = suite("treasure_checks")
+    print(f"Treasure checks covered {ids} IDs, {names} English names and {excluded} exclusions")
+    checks += passed
+    localized = load_addon('GetLocale=function() return "deDE" end')
+    localized.execute("""
+        QA.target({kind="object", id=74447, name="Große eisenbeschlagene Truhe"})
+        assert(NS.Detect() == "treasure")
+        QA.target({kind="object", id=9999999, name="Large Iron Bound Chest"})
+        assert(NS.Detect() == "interact")
+    """)
+    checks += 2
 print(f"Lua 5.1 {checks} checks passed")

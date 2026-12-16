@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.12 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.13 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
@@ -43,10 +43,12 @@ If the tests are silent, check that sound and sound effects are enabled in WoW. 
 | Ivory hand | Other selected world objects, including objects with too little information to classify. |
 | Green sprig | A recognised herb node. |
 | Blue crystals | A recognised ore vein or mineral deposit. |
-| Amber chest | A recognised treasure chest. |
+| Amber chest | A recognised chest, coffer, footlocker, strongbox or other treasure. |
 | Mauve pouch | A dead non-player unit that the game says you can loot. |
 | Blue bobber | A recognised fishing bobber or school when selected as the interaction target. |
 | Sealed envelope | A mailbox when WoW reports unread mail. |
+
+Glimmer can identify a treasure as soon as WoW supplies a known object ID, regardless of the game language. On English clients it also checks exact names such as **Large Iron Bound Chest** and **Dented Footlocker**. If the chest is an unfinished quest objective, the gold **!** takes priority. A generic name such as **Chest** needs a recognised ID. If you find a missed treasure, stand beside it and type `/fglow inspect` to check its name, ID and marker.
 
 The envelope follows WoW's new mail notification. Once it clears, a recognised mailbox shows no envelope, hand or **Nearby** cue, even if you keep read letters in your inbox. The marker updates while you stand beside the mailbox. If WoW hasn't supplied a mail status yet, Glimmer keeps the marker hidden.
 

@@ -40,7 +40,8 @@ root = Path(__file__).resolve().parents[1]
 src = root / "ForeverGlimmer"
 # Keep this contract independent of the builder and the source directory contents.
 modules = [
-    "Detection.lua", "Interaction.lua", "Placement.lua", "Sounds.lua", "Main.lua", "Panel.lua", "Options.lua",
+    "Treasures.lua", "Detection.lua", "Interaction.lua", "Placement.lua", "Sounds.lua", "Main.lua",
+    "Panel.lua", "Options.lua",
     "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
 ]
 icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish", "mail")]

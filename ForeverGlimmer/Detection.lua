@@ -3,11 +3,6 @@ local target = "softinteract"
 
 -- IDs identify object templates, independent of the player's language.
 local objectKinds = {
-    [2843] = "treasure", [2844] = "treasure", [2849] = "treasure", -- Battered Chests
-    [2850] = "treasure", [2852] = "treasure", [2857] = "treasure", -- Solid Chests
-    [74448] = "treasure", [75293] = "treasure", -- Large Solid and Large Battered Chests
-    [153453] = "treasure", [153454] = "treasure", -- Solid Chests
-    [626718] = "treasure", [626752] = "treasure", -- Dented Chests on Zephras Isle
     [35591] = "fish", -- Fishing Bobber
     [180682] = "fish", [180683] = "fish", -- Oily Blackmouth and Firefin Snapper schools
 }
@@ -73,9 +68,6 @@ local cursorKinds = {
 -- Exact English display names cover variants of these templates. Other
 -- locales still use template IDs, cursor artwork and the game's quest data.
 local namedKinds = {
-    ["Battered Chest"] = "treasure", ["Solid Chest"] = "treasure",
-    ["Large Battered Chest"] = "treasure", ["Large Solid Chest"] = "treasure",
-    ["Dented Chest"] = "treasure",
     ["Fishing Bobber"] = "fish",
     ["Mailbox"] = "mail",
 }
@@ -325,6 +317,18 @@ local function matchingWorldTooltip(alternate, guid, ...)
     end
 end
 
+local function isTreasure(id, ...)
+    -- False means a known non-treasure shares a loot container's caption.
+    local known = ns.TreasureIDs[id]
+    if known ~= nil then return known end
+    if not english then return false end
+    for index = 1, select("#", ...) do
+        local key = ns.QuestObjectCaptionKey(select(index, ...))
+        if key and ns.TreasureNames[key] then return true end
+    end
+    return false
+end
+
 local function objectInfo(plate, alternate, id, guid)
     local name = plainText(read(UnitName, target))
     local altName = alternate and plainText(read(UnitName, alternate))
@@ -355,7 +359,11 @@ local function objectInfo(plate, alternate, id, guid)
         cursor = nil
     end
     local knownName = english and (namedKinds[name] or namedKinds[altName] or namedKinds[label] or hints.named)
-    return objectKinds[id] or cursor or hints.skill or knownName or "interact", display
+    local kind = objectKinds[id] or cursor or hints.skill or knownName
+    if not kind and isTreasure(id, name, altName, label, unitCaption, plateCaption, hoverCaption) then
+        kind = "treasure"
+    end
+    return kind or "interact", display
 end
 
 local function canLootCorpse(unit, guid)

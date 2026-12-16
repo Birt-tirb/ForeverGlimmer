@@ -6,6 +6,8 @@ Forever Glimmer adds small, still icons to **World of Warcraft: Forever**. A sea
 
 [See the markers in game](docs/screenshots/README.md)
 
+[How Glimmer recognises chests and other treasures](docs/treasure-sources.md)
+
 [Read the changelog](CHANGELOG.md)
 
 ## Install
