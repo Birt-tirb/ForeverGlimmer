@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.14 - 19 December 2026
+
+- Fixed a bug that could hide a Dented Chest or another known treasure when WoW reused a nameplate that still showed a mailbox icon.
+- A leftover mining or herbalism icon can no longer replace the amber chest or trigger a gathering sound for that treasure.
+- Active quest objectives still take priority and show the gold **!**.
+
 ## 0.2.13 - 16 December 2026
 
 - Expanded the amber chest marker to cover more treasures, including Large Iron Bound Chests, Mithril Bound Chests, Dented Footlockers, coffers and strongboxes.

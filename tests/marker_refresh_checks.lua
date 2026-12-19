@@ -137,6 +137,55 @@ check("late mailbox names replace the hand and use independent marker settings",
     NS.SetCategory("interact", true)
 end)
 
+-- A reused plate can already refer to the new target while its texture
+-- still belongs to the previous interaction.
+local function selectWithPlateIcon(id, atlas, cursor)
+    local plate = QA.target({kind="object", id=id, cursor=cursor or "cursor_interact_32"})
+    plate.UnitFrame.SoftTargetFrame.Icon:SetAtlas(atlas)
+    QA.fire("PLAYER_SOFT_INTERACT_CHANGED")
+    return plate
+end
+for _, example in ipairs({
+    {626718, "cursor_mail_32"},
+    {626752, "cursor_mine_32"},
+    {74447, "crosshair_gatherherbs_32"},
+}) do
+    check("known treasure ignores leftover "..example[2].." without a gathering alert", function()
+        local savedSound, plays = PlaySoundFile, 0
+        PlaySoundFile = function() plays = plays + 1 end
+        QA.newMail = false
+        QA.fire("UPDATE_PENDING_MAIL")
+        local plate = selectWithPlateIcon(example[1], example[2])
+        local immediate = visible("treasure")
+        QA.advance(2)
+        PlaySoundFile = savedSound
+        assert(immediate and visible("treasure"), "expected treasure, got "..tostring(NS.Detect()))
+        assert(plays == 0, "unexpected gathering sound")
+        plate.UnitFrame.SoftTargetFrame.Icon:SetAtlas("cursor_interact_32")
+        QA.advance(2)
+        assert(visible("treasure"))
+    end)
+end
+check("a quest icon on a known chest still takes priority", function()
+    selectWithPlateIcon(626718, "cursor_questinteract_32")
+    assert(visible("quest"))
+end)
+check("the game can still signal gathering directly on an ambiguous template", function()
+    selectWithPlateIcon(74447, "cursor_mail_32", "cursor_mine_32")
+    assert(visible("ore"))
+end)
+check("an unknown object can still use a plate-only gathering icon", function()
+    selectWithPlateIcon(9999999, "cursor_gatherherbs_32")
+    assert(visible("herb"))
+end)
+check("turning off Treasure keeps a known chest with a stale icon hidden", function()
+    NS.SetCategory("treasure", false)
+    selectWithPlateIcon(626752, "cursor_mine_32")
+    QA.advance(2)
+    assert(not marker:IsVisible())
+    NS.SetCategory("treasure", true)
+    assert(visible("treasure"))
+end)
 check("settled treasure reattaches to the same plate after a temporary hide", function()
     local plate = selectTarget({kind="object", id=626718})
     QA.advance(2)

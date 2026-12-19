@@ -204,11 +204,16 @@ local function plateUnit(plate)
     if type(unit) == "string" and unit:match("^nameplate%d+$") then return unit end
 end
 
-local function plateCursorKind(plate)
+local function plateCursorKind(plate, objectID)
     local frame = plate and public(plate.UnitFrame)
     local softFrame = availablePlate(frame) and public(frame.SoftTargetFrame)
     local icon = availablePlate(softFrame) and public(softFrame.Icon)
-    if availablePlate(icon) and read(icon.IsShown, icon) == true then return textureKind(icon) end
+    if availablePlate(icon) and read(icon.IsShown, icon) == true then
+        local kind = textureKind(icon)
+        -- A reused plate can keep the previous target's mail or gathering
+        -- icon. Trust a known treasure ID over that artwork, except for quests.
+        if kind == "quest" or not ns.TreasureIDs[objectID] then return kind end
+    end
 end
 
 local function currentPlate()
@@ -353,7 +358,7 @@ local function objectInfo(plate, alternate, id, guid)
     if allowNativeHint and (relatedQuest(target) or (alternate and relatedQuest(alternate))) then
         return "quest", display
     end
-    local cursor = cursorKind(target) or (alternate and cursorKind(alternate)) or plateCursorKind(plate)
+    local cursor = cursorKind(target) or (alternate and cursorKind(alternate)) or plateCursorKind(plate, id)
     if cursor == "quest" then
         if allowNativeHint then return "quest", display end
         cursor = nil
