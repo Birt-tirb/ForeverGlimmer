@@ -213,7 +213,7 @@ local function updateMarker()
         return
     end
     local key, plate, guid, name, visible = markerCategory()
-    ns.ObserveGatheringNode(key, guid, name)
+    ns.ObserveMarkerSound(key, guid, name)
     -- The selected object's name, tooltip or loot status can change without
     -- its GUID changing. Keep checking just this target, even if filtered.
     local interval = key == "interact" and 0.30 or key == "loot" and 0.50 or 1.50
@@ -422,7 +422,7 @@ SlashCmdList.FOREVERGLIMMER = function(input)
             return
         end
         if value ~= "" then ns.SetSoundVolume(value) end
-        say("Gathering volume " .. ns.db.soundVolume .. "%.")
+        say("Alert volume " .. ns.db.soundVolume .. "%.")
     elseif command == "inspect" then
         say(ns.InspectTarget())
     elseif command == "status" then

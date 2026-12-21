@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.15 - 21 December 2026
+
+- Added Treasure Chime, a short clink of coins when Glimmer marks a treasure chest. The sound is off by default. Open /fglow, find Alert sounds and click Treasure to enable it.
+- Click Test treasure to hear a sample before switching it on. Herb, Ore and Treasure share the volume slider. Your existing sound settings stay the same.
+- The chime plays once per sighting. Returning within eight seconds stays quiet, as do quest markers and hidden treasure markers.
+
 ## 0.2.14 - 19 December 2026
 
 - Fixed a bug that could hide a Dented Chest or another known treasure when WoW reused a nameplate that still showed a mailbox icon.

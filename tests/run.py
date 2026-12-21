@@ -185,12 +185,14 @@ def suite(name, journal=False):
 
 if "Sounds.lua" in modules and "Main.lua" in modules:
     checks += suite("sound_checks")
-    for volume in (0, 30, 100):
+    for volume, treasure in ((0, None), (30, False), (60, True), (100, "false")):
         restored = load_addon("ForeverGlimmerDB={sounds={herb=false,ore=true}}")
         restored.globals().ForeverGlimmerDB.soundVolume = volume
+        restored.globals().ForeverGlimmerDB.sounds.treasure = treasure
         restored.execute('QA.fire("ADDON_LOADED","ForeverGlimmer"); QA.fire("PLAYER_LOGIN"); QA.command("")')
         assert restored.eval("ForeverGlimmerVolumeSlider:GetValue()") == volume
         assert restored.eval("not NS.db.sounds.herb and NS.db.sounds.ore")
+        assert restored.eval("NS.db.sounds.treasure") is (treasure is True)
         checks += 1
 
 if "Interaction.lua" in modules and "Main.lua" in modules:

@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.14 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.15 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 
@@ -27,11 +27,13 @@ Drag **World icon height** towards **Lower** or **Higher** to move an individual
 
 To update, close WoW, extract over the existing addon folder, and relaunch. Version 0.2 settings carry over. For a direct update from 0.1.0, the old 26-pixel default moves to 56 on first load.
 
-## Gathering sounds
+## Alert sounds
 
-When Glimmer first marks a herb, you hear a soft rising chime. A mining node makes a short metallic tap. Automatic alerts follow the active Herb and Ore markers, including the **Nearby** cue. Glimmer stays quiet while you remain on the same node and suppresses repeats for eight seconds after the last sighting. It uses the object's unique ID when available so two different nodes of the same type can alert separately.
+Open `/fglow` or click the minimap button. Under **Alert sounds**, click **Test treasure** to hear a short clink of coins. **Treasure** is off by default. Click it to enable automatic chimes for chests. A chest marked with the gold **!** stays quiet, even if you finish the objective while standing beside it.
 
-Open `/fglow` or click the minimap button. Under **Gathering sounds**, click **Herb** or **Ore** to switch that sound on or off without changing its icon. Use **Test herb** or **Test ore** to hear a sample even if automatic alerts are off. Both sounds start enabled at **60%**. The shared slider runs from **0%** (muted, including previews) to **100%** in 10% steps.
+The rising **Herb** chime and metallic **Ore** tap start enabled. Each sound has its own switch and test button. You can preview a sound even when its switch is off. All three share one volume slider, set to **60%** on a fresh install. Adjust it in 10% steps from **0%** (muted, including previews) to **100%**.
+
+Automatic alerts follow enabled markers, including the **Nearby** cue. Glimmer plays one sound per sighting and suppresses repeats for eight seconds after the last sighting. When WoW provides unique IDs, two different objects of the same type can alert separately.
 
 If the tests are silent, check that sound and sound effects are enabled in WoW. Glimmer plays its sounds through the effects channel and leaves your game volume settings alone.
 
@@ -74,7 +76,7 @@ Glimmer requests 60 yards for interaction reporting and object nameplates, keeps
 | `/fglow size loot 40` | Set only the loot pouch to 40. |
 | `/fglow size loot default` | Make the loot pouch follow the default size again. |
 | `/fglow opacity 70` | Set opacity from 20 to 100 percent. |
-| `/fglow volume 40` | Set gathering volume to the nearest 10%. Use `/fglow volume` to check the current setting or `/fglow volume 0` to mute both alerts. |
+| `/fglow volume 40` | Set alert volume to the nearest 10%. Use `/fglow volume` to check the current setting or `/fglow volume 0` to mute all three alerts. |
 | `/fglow off` or `/fglow on` | Disable or enable live markers. |
 | `/fglow status` | Print icon settings, current marker and the game's configured interaction and object-nameplate distances. |
 | `/fglow inspect` | Show the available name, object ID and category for the current interaction target. This helps identify a node that still displays the hand. |

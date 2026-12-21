@@ -45,7 +45,8 @@ modules = [
     "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
 ]
 icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish", "mail")]
-sounds = [f"Sounds/{kind}-{level}.ogg" for kind in ("herb", "ore") for level in range(10, 101, 10)]
+sounds = [f"Sounds/{kind}-{level}.ogg"
+          for kind in ("herb", "ore", "treasure") for level in range(10, 101, 10)]
 files = {}
 for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons, *sounds]:
     source = root / "LICENSE" if name == "LICENSE" else src / name
@@ -75,8 +76,8 @@ for name in icons:
             f"Opaque corner: {name}")
 print(len(icons), "distinct transparent 128 x 128 TGA glyphs and TOC verified")
 
-require(len({vorbis_audio(name, files[name]) for name in sounds}) == 20, "Duplicate gathering alerts")
-print("Twenty distinct Ogg Vorbis gathering alerts verified")
+require(len({vorbis_audio(name, files[name]) for name in sounds}) == 30, "Duplicate alert audio")
+print(len(sounds), "distinct Ogg Vorbis alerts for herbs, ore and treasure verified")
 
 path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / f"ForeverGlimmer-{version}.zip"
 with zipfile.ZipFile(path) as release:

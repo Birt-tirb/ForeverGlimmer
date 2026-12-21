@@ -5,7 +5,7 @@ local slider, scope, allSizes, resetSize
 local controls, placement, heightSlider, heightValue, heightReset, nativeState
 local volumeSlider, volumeValue
 local soundRows = {}
-local soundHeight = 88
+local soundHeight = 114
 local selected, syncing
 local rows = {}
 
@@ -125,7 +125,7 @@ local function createSlider(parent, name, width, low, high, setter, step)
 end
 
 local function createSoundRow(parent, key, title, x)
-    local toggle = flatButton(parent, 134, 32, "ForeverGlimmerSound_" .. key)
+    local toggle = flatButton(parent, 144, 32, "ForeverGlimmerSound_" .. key)
     toggle:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -40)
     local icon = toggle:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(ns.IconPath(key))
@@ -136,8 +136,8 @@ local function createSoundRow(parent, key, title, x)
     toggle:SetScript("OnClick", function()
         ns.SetSoundEnabled(key, not ns.db.sounds[key])
     end)
-    local test = flatButton(parent, 82, 32, "ForeverGlimmerTest_" .. key)
-    test:SetPoint("LEFT", toggle, "RIGHT", 2, 0)
+    local test = flatButton(parent, 144, 24, "ForeverGlimmerTest_" .. key)
+    test:SetPoint("TOPLEFT", toggle, "BOTTOMLEFT", 0, -2)
     label(test, "GameFontHighlightSmall", "Test " .. title:lower(), "CENTER", 0, 0)
     test:SetScript("OnClick", function() ns.PreviewSound(key) end)
     soundRows[key] = {state = state, icon = icon, test = test}
@@ -152,13 +152,14 @@ local function createSoundEditor()
     rule:SetPoint("TOPRIGHT")
     rule:SetHeight(1)
     rule:SetColorTexture(0.33, 0.37, 0.35, 1)
-    label(group, "GameFontNormal", "Gathering sounds", "TOPLEFT", 0, -15)
+    label(group, "GameFontNormal", "Alert sounds", "TOPLEFT", 0, -15)
     label(group, "GameFontHighlightSmall", "Volume", "TOPLEFT", 146, -16)
     volumeSlider = createSlider(group, "ForeverGlimmerVolumeSlider", 185, 0, 100, ns.SetSoundVolume, 10)
     volumeSlider:SetPoint("TOPLEFT", group, "TOPLEFT", 205, -10)
     volumeValue = label(group, "GameFontHighlight", "", "TOPRIGHT", 0, -15)
     createSoundRow(group, "herb", "Herb", 0)
-    createSoundRow(group, "ore", "Ore", 230)
+    createSoundRow(group, "ore", "Ore", 152)
+    createSoundRow(group, "treasure", "Treasure", 304)
 end
 
 local function createSizeEditor()

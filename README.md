@@ -22,7 +22,7 @@ Get the packaged addon from [Forever Glimmer on CurseForge](https://www.cursefor
 
 - Click the gold **!** on the minimap or type `/fglow` to open the settings. Drag the minimap button to move it.
 - Click **Edit** beside a category to adjust its size, height or native WoW icon visibility. **Hide WoW icons** on the main panel applies your choice to every category.
-- Under **Gathering sounds**, test the herb chime and ore tap, switch them on or off independently, or adjust their shared volume. Use `/fglow volume 0` to mute both.
+- Under **Alert sounds**, click **Test treasure** to hear the coin chime. Click **Treasure** to enable it. It is off by default and stays quiet for quest markers. Herb, Ore and Treasure have separate switches and share a volume slider. Use `/fglow volume 0` to mute all three.
 - Enable enemy nameplates to see quest markers on eligible creatures. You can keep friendly nameplates off. Glimmer only requests an interaction nameplate while it has an enabled marker for a world object or lootable corpse.
 - Use `/fglow inspect` to identify the current interaction target. Use `/fglow off` before uninstalling so Glimmer can restore the interaction settings it changed.
 

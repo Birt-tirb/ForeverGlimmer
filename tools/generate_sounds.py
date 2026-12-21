@@ -1,4 +1,4 @@
-"""Render original gathering cues. Requires FFmpeg with libvorbis to regenerate."""
+"""Render original marker sounds. Requires FFmpeg with libvorbis to regenerate."""
 from array import array
 import math
 from pathlib import Path
@@ -47,6 +47,26 @@ def ore(t, noise):
     )
 
 
+def treasure(t, noise):
+    # A small pair of falling coin strikes with a brief higher ring.
+    value = .19 * tone(t, 261.62, .0012, .023)
+    for start, note, strength, tail in (
+        (0, 1318.51, .78, .085), (.026, 1975.53, .21, .050), (.103, 987.77, 1, .118)
+    ):
+        u = t - start
+        if u >= 0:
+            value += strength * (
+                tone(u, note, .0025, tail)
+                + .14 * tone(u, note * 1.006, .004, .11)
+                + .26 * tone(u, note * 2.016, .0015, .061)
+                + .11 * tone(u, note * 3.278, .001, .041)
+                + .058 * tone(u, note * 4.41, .001, .026)
+                + .28 * tone(u, note / 2, .003, .068)
+                + .22 * noise * math.exp(-u / .014)
+            )
+    return value
+
+
 def render(cue):
     rng = random.Random(28)
     samples, noise = [], 0.0
@@ -55,7 +75,7 @@ def render(cue):
         noise = .74 * noise + .26 * rng.uniform(-1, 1)
         fade = min(1, t / .002, (LENGTH - t) / .080)
         samples.append(cue(t, noise) * fade)
-    # Match the two cues for energy and leave headroom for lossy encoding.
+    # Match the cues for energy and leave headroom for lossy encoding.
     rms = math.sqrt(sum(x*x for x in samples) / len(samples))
     scale = min(.13 / rms, .79 / max(map(abs, samples)))
     return [x * scale for x in samples]
@@ -76,7 +96,7 @@ def encode(ffmpeg, key, samples, volume):
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
-    for name, synth in (("herb", herb), ("ore", ore)):
+    for name, synth in (("herb", herb), ("ore", ore), ("treasure", treasure)):
         raw = render(synth)
         for level in range(10, 101, 10):
             encode(sys.argv[1] if len(sys.argv) > 1 else "ffmpeg", name, raw, level)

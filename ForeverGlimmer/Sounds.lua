@@ -1,6 +1,7 @@
 local addonName, ns = ...
 local folder = "Interface\\AddOns\\" .. addonName .. "\\Sounds\\"
 local defaultVolume, repeatDelay = 60, 8
+local soundKeys = {herb = true, ore = true, treasure = true}
 local activeKey, activeGUID, activeName
 local recent = {}
 
@@ -15,6 +16,7 @@ function ns.InitSounds(db)
     if type(db.sounds) ~= "table" then db.sounds = {} end
     db.sounds.herb = db.sounds.herb ~= false
     db.sounds.ore = db.sounds.ore ~= false
+    db.sounds.treasure = db.sounds.treasure == true
 end
 
 function ns.SetSoundVolume(value)
@@ -23,7 +25,7 @@ function ns.SetSoundVolume(value)
 end
 
 function ns.SetSoundEnabled(key, enabled)
-    if key ~= "herb" and key ~= "ore" then return end
+    if not soundKeys[key] then return end
     ns.db.sounds[key] = enabled == true
     ns.RefreshPanel()
 end
@@ -37,18 +39,20 @@ local function play(key)
 end
 
 function ns.PreviewSound(key)
-    if key == "herb" or key == "ore" then play(key) end
+    if soundKeys[key] then play(key) end
 end
 
 -- Called from marker detection, including delayed classifications. A stable
 -- GUID distinguishes two nearby spawns of the same herb. If identity arrives
 -- late or briefly disappears, treat it as the same ongoing sighting.
-function ns.ObserveGatheringNode(key, guid, name)
-    if key ~= "herb" and key ~= "ore" then
+function ns.ObserveMarkerSound(key, guid, name)
+    if not soundKeys[key] and key ~= "quest" then
         activeKey, activeGUID, activeName = nil, nil, nil
         return
     end
-    local same = key == activeKey
+    -- Completing an objective can turn the current quest marker back into
+    -- a treasure marker. That is still the same sighting.
+    local same = key == activeKey or (key == "treasure" and activeKey == "quest")
     if guid and activeGUID then
         same = same and guid == activeGUID
     elseif name and activeName then
@@ -59,6 +63,7 @@ function ns.ObserveGatheringNode(key, guid, name)
         name = name or activeName
     end
     activeKey, activeGUID, activeName = key, guid, name
+    if key == "quest" then return end
     local now = GetTime()
     local identity = guid or (name and key .. "/" .. name or key)
     local previous = recent[identity]

@@ -42,9 +42,11 @@ class PackageTests(unittest.TestCase):
         (self.addon / "Sounds" / "draft.ogg").write_bytes(b"draft")
         archive = self.build()
         with ZipFile(archive) as package:
-            self.assertEqual(len(package.namelist()), 44)
+            self.assertEqual(len(package.namelist()), 54)
             self.assertIn("ForeverGlimmer/Treasures.lua", package.namelist())
             self.assertIn("ForeverGlimmer/Art/mail.tga", package.namelist())
+            for level in range(10, 101, 10):
+                self.assertIn(f"ForeverGlimmer/Sounds/treasure-{level}.ogg", package.namelist())
             self.assertNotIn("ForeverGlimmer/scratch.txt", package.namelist())
             self.assertNotIn("ForeverGlimmer/Art/draft.tga", package.namelist())
             self.assertNotIn("ForeverGlimmer/Sounds/draft.ogg", package.namelist())
@@ -56,7 +58,7 @@ class PackageTests(unittest.TestCase):
         archive = self.build()
         original = archive.read_bytes()
         for name in ("Treasures.lua", "QuestKills.lua", "Sounds.lua", "Sounds/herb-10.ogg", "Sounds/ore-100.ogg",
-                     "Art/loot.tga", "Art/mail.tga", "README.md", "../LICENSE"):
+                     "Sounds/treasure-60.ogg", "Art/loot.tga", "Art/mail.tga", "README.md", "../LICENSE"):
             with self.subTest(name=name):
                 source = self.addon / name
                 content = source.read_bytes()
@@ -73,12 +75,17 @@ class PackageTests(unittest.TestCase):
         self.assertFalse(list((self.root / "dist").glob("*.zip")))
 
     def test_reject_invalid_or_duplicate_audio(self):
-        sound = self.addon / "Sounds" / "ore-30.ogg"
-        sound.write_bytes(sound.read_bytes()[:-1])
-        self.run_tool("tools/package.py", error="Truncated Ogg page")
-        sound.write_bytes((self.addon / "Sounds" / "herb-40.ogg").read_bytes())
-        self.run_tool("tools/package.py", error="Duplicate gathering alerts")
-        self.assertFalse(list((self.root / "dist").glob("*.zip")))
+        sounds = self.addon / "Sounds"
+        for name in ("ore-30.ogg", "treasure-30.ogg"):
+            with self.subTest(name=name):
+                sound = sounds / name
+                original = sound.read_bytes()
+                sound.write_bytes(original[:-1])
+                self.run_tool("tools/package.py", error="Truncated Ogg page")
+                shutil.copyfile(sounds / "herb-40.ogg", sound)
+                self.run_tool("tools/package.py", error="Duplicate alert audio")
+                self.assertFalse(list((self.root / "dist").glob("*.zip")))
+                sound.write_bytes(original)
 
     def test_toc_cannot_silently_drop_a_module(self):
         toc = self.addon / "ForeverGlimmer.toc"
@@ -89,7 +96,8 @@ class PackageTests(unittest.TestCase):
     def test_incomplete_archive_fails_independent_check(self):
         archive = self.build()
         partial = self.root / "partial.zip"
-        for missing in ("ForeverGlimmer/QuestKills.lua", "ForeverGlimmer/Art/mail.tga"):
+        for missing in ("ForeverGlimmer/QuestKills.lua", "ForeverGlimmer/Art/mail.tga",
+                        "ForeverGlimmer/Sounds/treasure-100.ogg"):
             with self.subTest(missing=missing):
                 with ZipFile(archive) as package, ZipFile(partial, "w") as output:
                     for name in package.namelist():

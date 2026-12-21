@@ -17,7 +17,7 @@ function ns.RegisterOptions()
     description:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
     description:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -12)
     description:SetJustifyH("LEFT")
-    description:SetText("Adjust marker size, height and visibility. Turn herb and ore sounds on or off, set their volume and test each alert.")
+    description:SetText("Adjust marker size, height and visibility. Turn herb, ore and treasure sounds on or off, set their volume and test each alert.")
 
     local open = CreateFrame("Button", "ForeverGlimmerOpenIconSettings", canvas, "UIPanelButtonTemplate")
     open:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -16)
