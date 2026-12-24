@@ -1,6 +1,6 @@
 # Forever Glimmer
 
-Version 0.2.16 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.17 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 Open `/fglow`, click **Edit** beside a category and click **Style** to cycle through Original, Badge and Gem. Each category remembers its own choice.
 

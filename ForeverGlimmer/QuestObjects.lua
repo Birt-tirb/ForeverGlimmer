@@ -1,11 +1,13 @@
 local _, ns = ...
 local felixQuest = 3361
 local warmthQuest, fallenLog = 99159, 694934
+local stoutQuest, shimmerBasket = 315, 276
 -- GameObject templates in journal objective order, not inventory item IDs.
 -- A Fallen Log provides Mostly Dry Firewood (286339) in Finding Warmth.
 ns.PickupSources = {
     [felixQuest] = { 148499, 178084, 178085 },
     [warmthQuest] = { fallenLog },
+    [stoutQuest] = { shimmerBasket },
 }
 local sourceQuest = {}
 for questID, sources in pairs(ns.PickupSources) do
@@ -182,6 +184,7 @@ function ns.MatchQuestObject(id, hints, ...)
         if key then
             local source = felixNames[key] or felixLocalNames[key]
             if not id and key == "fallen log" and sourceState[fallenLog] then source = fallenLog end
+            if not id and key == "shimmerweed basket" and sourceState[shimmerBasket] then source = shimmerBasket end
             if source then return sourceResult(source, hints) end
             local states = pickups[key]
             if states then

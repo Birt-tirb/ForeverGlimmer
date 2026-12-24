@@ -65,6 +65,23 @@ local function warmth(have)
     return {questID=99159, title="Finding Warmth", objectives={
         objective("item",have.."/14 Mostly Dry Firewood",have,14)}}
 end
+check("The Perfect Stout marks Shimmerweed Baskets before hover until six are collected",function()
+    local stout = {questID=315,title="The Perfect Stout",objectives={objective("item","0/6 Shimmerweed",0,6)}}
+    journal({stout})
+    selectObject(276,nil)
+    verifyCategory("quest")
+    selectObject(nil,"Shimmerweed Basket")
+    verifyCategory("quest")
+    selectObject(992101,"Shimmerweed Basket")
+    verifyCategory("interact")
+    selectObject(276,"Shimmerweed Basket")
+    verifyCategory("quest")
+    stout.objectives[1] = objective("item","6/6 Shimmerweed",6,6)
+    journal({stout})
+    verifyCategory("interact")
+    journal(listed)
+    verifyCategory("interact")
+end)
 check("a Fallen Log shows the quest icon on first approach without a hover or unit tooltip",function()
     journal({warmth(0)})
     local hover, calls = C_TooltipInfo.GetWorldCursor, 0

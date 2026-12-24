@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.17 - 24 December 2026
+
+- Shimmerweed Baskets now show the quest marker on approach during The Perfect Stout. The marker clears when you have all six Shimmerweeds.
+
 ## 0.2.16 - 24 December 2026
 
 - Choose Original, Badge or Gem for each marker. Open /fglow, click Edit and use Style to preview each choice. Existing markers keep their original look.
