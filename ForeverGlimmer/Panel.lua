@@ -5,6 +5,7 @@ local slider, scope, allSizes, resetSize
 local controls, placement, heightSlider, heightValue, heightReset, nativeState
 local volumeSlider, volumeValue
 local soundRows = {}
+local styleLabel
 local soundHeight = 114
 local selected, syncing
 local rows = {}
@@ -215,6 +216,12 @@ local function createPlacementEditor()
         if selected then ns.SetIconHeight(selected.key, 0) end
     end)
     local native = flatButton(placement, 286, 28, "ForeverGlimmerHideNativeButton")
+    local style = flatButton(placement, 150, 28, "ForeverGlimmerStyle")
+    style:SetPoint("TOPRIGHT", placement, "TOPRIGHT", 0, -56)
+    styleLabel = label(style, "GameFontHighlightSmall", "", "CENTER", 0, 0)
+    style:SetScript("OnClick", function()
+        if selected then ns.CycleIconStyle(selected.key) end
+    end)
     native:SetPoint("TOPLEFT", placement, "TOPLEFT", 0, -56)
     label(native, "GameFontHighlightSmall", "Hide WoW icon while Glimmer is shown", "LEFT", 9, 0)
     nativeState = label(native, "GameFontHighlightSmall", "", "RIGHT", -9, 0)
@@ -236,6 +243,7 @@ function ns.RefreshPanel()
     end
     local key = selected and selected.key
     local value = ns.GetIconSize(key)
+    styleLabel:SetText("Style: " .. (ns.db.iconStyles[key] or "Original") .. "  >")
     local overridden = key and ns.db.categorySizes[key] ~= nil
     sizeValue:SetText(value .. " px")
     scope:SetText(selected and (selected.label .. (overridden and "" or " (default)")) or "All icons")
@@ -246,6 +254,7 @@ function ns.RefreshPanel()
     volumeValue:SetText(volume == 0 and "Muted" or volume .. "%")
     for soundKey, row in pairs(soundRows) do
         local enabled = ns.db.sounds[soundKey]
+        row.icon:SetTexture(ns.IconPath(soundKey))
         row.icon:SetAlpha(enabled and 1 or 0.28)
         row.state:SetText(enabled and "On" or "Off")
         row.state:SetTextColor(0.67, enabled and 0.82 or 0.64, 0.68)
@@ -272,6 +281,7 @@ function ns.RefreshPanel()
     showSample(selected or sampleCategory or ns.categories[1])
     for key, row in pairs(rows) do
         local enabled = ns.db.categories[key]
+        row.texture:SetTexture(ns.IconPath(key))
         row.texture:SetAlpha(enabled and 1 or 0.28)
         row.title:SetTextColor(enabled and 0.95 or 0.6, enabled and 0.91 or 0.6, enabled and 0.81 or 0.6)
         row.status:SetText(enabled and "On" or "Off")

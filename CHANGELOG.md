@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16 - 24 December 2026
+
+- Choose Original, Badge or Gem for each marker. Open /fglow, click Edit and use Style to preview each choice. Existing markers keep their original look.
+
 ## 0.2.15 - 21 December 2026
 
 - Added Treasure Chime, a short clink of coins when Glimmer marks a treasure chest. The sound is off by default. Open /fglow, find Alert sounds and click Treasure to enable it.

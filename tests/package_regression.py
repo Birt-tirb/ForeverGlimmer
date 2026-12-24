@@ -42,7 +42,7 @@ class PackageTests(unittest.TestCase):
         (self.addon / "Sounds" / "draft.ogg").write_bytes(b"draft")
         archive = self.build()
         with ZipFile(archive) as package:
-            self.assertEqual(len(package.namelist()), 54)
+            self.assertEqual(len(package.namelist()), 70)
             self.assertIn("ForeverGlimmer/Treasures.lua", package.namelist())
             self.assertIn("ForeverGlimmer/Art/mail.tga", package.namelist())
             for level in range(10, 101, 10):

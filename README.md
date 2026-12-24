@@ -20,6 +20,8 @@ Get the packaged addon from [Forever Glimmer on CurseForge](https://www.cursefor
 
 ## In game
 
+Choose **Original**, **Badge** or **Gem** separately for each marker. Open `/fglow`, click **Edit** and use **Style** to preview each choice.
+
 - Click the gold **!** on the minimap or type `/fglow` to open the settings. Drag the minimap button to move it.
 - Click **Edit** beside a category to adjust its size, height or native WoW icon visibility. **Hide WoW icons** on the main panel applies your choice to every category.
 - Under **Alert sounds**, click **Test treasure** to hear the coin chime. Click **Treasure** to enable it. It is off by default and stays quiet for quest markers. Herb, Ore and Treasure have separate switches and share a volume slider. Use `/fglow volume 0` to mute all three.

@@ -150,6 +150,33 @@ internal sealed class GlimmerArt
         }
         return dst;
     }
+    static void Framed(Bitmap glyph,string art,string key,bool gem)
+    {
+        using(var canvas=new Bitmap(512,512,PixelFormat.Format32bppArgb))
+        using(var rim=new GraphicsPath()) {
+            if(gem) {
+                rim.AddPolygon(new PointF[]{new PointF(32,2),new PointF(50,12),new PointF(61,32),
+                    new PointF(50,52),new PointF(32,62),new PointF(14,52),new PointF(3,32),new PointF(14,12)});
+            } else rim.AddEllipse(4,4,56,56);
+            using(var g=Graphics.FromImage(canvas))
+            using(var edge=new Pen(C("#161925"),4))
+            using(var gold=new LinearGradientBrush(new Rectangle(0,0,64,64),C(gem?"#E2FBFF":"#FFF1AE"),C(gem?"#6498DB":"#BC7834"),90))
+            using(var trim=new Pen(gold,1.9f))
+            using(var ground=new LinearGradientBrush(new Rectangle(0,0,64,64),C(gem?"#59447F":"#325952"),C(gem?"#16132E":"#081B20"),90)){
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                g.ScaleTransform(Unit,Unit);
+                edge.LineJoin=trim.LineJoin=LineJoin.Round;
+                g.DrawPath(edge,rim);
+                g.FillPath(ground,rim);
+                g.DrawPath(trim,rim);
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                int inset=gem?10:9;
+                g.DrawImage(glyph,new Rectangle(inset,inset,64-2*inset,64-2*inset));
+            }
+            using(var icon=Reduce(canvas,128))
+                Tga(icon,Path.Combine(art,key+(gem?"-gem":"-badge")+".tga"));
+        }
+    }
     static void Tga(Bitmap src,string output)
     {
         // True-color BGRA, with 8 alpha bits and the lower-left origin expected by WoW.
@@ -197,6 +224,8 @@ internal sealed class GlimmerArt
                 int x=94+116*i;
                 using(var hi=Glyph(Keys[i])) using(var icon=Reduce(hi,128)) using(var show=Reduce(hi,66)) {
                     Tga(icon,Path.Combine(art,Keys[i]+".tga"));
+                    Framed(hi,art,Keys[i],false);
+                    Framed(hi,art,Keys[i],true);
                     g.DrawImageUnscaled(show,x-33,149);
                 }
                 CenterText(g,Labels[i],label,caption,x,237);

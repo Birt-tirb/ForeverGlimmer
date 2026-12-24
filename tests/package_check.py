@@ -45,6 +45,7 @@ modules = [
     "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
 ]
 icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish", "mail")]
+icons += [path.replace(".tga", suffix + ".tga") for path in icons for suffix in ("-badge", "-gem")]
 sounds = [f"Sounds/{kind}-{level}.ogg"
           for kind in ("herb", "ore", "treasure") for level in range(10, 101, 10)]
 files = {}

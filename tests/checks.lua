@@ -753,6 +753,13 @@ if NS.SetCategory and NS.SetEnabled then
         oreRow.scripts.OnEnter(oreRow)
         local sample=region(panel,function(r) return r.kind=="Texture" and r:GetWidth()==92 and r.texture==NS.IconPath("loot") end)
         assert(sample and sample:IsVisible(),"selected category preview is pinned")
+        local style = ForeverGlimmerStyle
+        local original = NS.IconPath("loot")
+        for _, suffix in ipairs({"-badge","-gem",""}) do
+            style.scripts.OnClick(style)
+            eq(sample.texture,original..suffix)
+            eq(NS.db.iconStyles.ore,nil)
+        end
         all.scripts.OnClick(all); slider:SetValue(74)
         eq(NS.GetIconSize("loot"),92); eq(NS.GetIconSize("ore"),74)
         loot.scripts.OnClick(loot)

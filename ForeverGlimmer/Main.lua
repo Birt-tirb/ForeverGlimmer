@@ -26,7 +26,10 @@ for _, category in ipairs(ns.categories) do
     labels[category.key] = category.label
 end
 
+local suffix = {Badge = "-badge", Gem = "-gem"}
 function ns.IconPath(key)
+    local style = ns.db and ns.db.iconStyles and ns.db.iconStyles[key]
+    key = key .. (suffix[style] or "")
     return "Interface\\AddOns\\" .. addonName .. "\\Art\\" .. key
 end
 
@@ -47,6 +50,10 @@ local function initialize()
     db.sizeRevision = 2
     db.opacity = clamp(db.opacity, 20, 100, 85)
     ns.InitSounds(db)
+    if type(db.iconStyles) ~= "table" then db.iconStyles = {} end
+    for key, style in pairs(db.iconStyles) do
+        if not labels[key] or not suffix[style] then db.iconStyles[key] = nil end
+    end
     if type(db.categories) ~= "table" then db.categories = {} end
     if type(db.categorySizes) ~= "table" then db.categorySizes = {} end
     if type(db.categoryHeights) ~= "table" then db.categoryHeights = {} end
@@ -343,6 +350,14 @@ function ns.SetEnabled(enabled)
     refreshTarget()
     ns.RefreshQuestPlates()
     if ns.RefreshPanel then ns.RefreshPanel() end
+end
+
+function ns.CycleIconStyle(key)
+    if not labels[key] then return end
+    local style = ns.db.iconStyles[key]
+    ns.db.iconStyles[key] = not style and "Badge" or style == "Badge" and "Gem" or nil
+    if currentCategory == key then icon:SetTexture(ns.IconPath(key)) end
+    updateSettings()
 end
 
 function ns.SetCategory(key, enabled)

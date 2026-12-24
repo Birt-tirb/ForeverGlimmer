@@ -1,6 +1,8 @@
 # Forever Glimmer
 
-Version 0.2.15 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.2.16 for World of Warcraft: Forever 1.60.1 (interface 16001).
+
+Open `/fglow`, click **Edit** beside a category and click **Style** to cycle through Original, Badge and Gem. Each category remembers its own choice.
 
 Forever Glimmer places a still icon over the nearby object chosen by the game's interaction system. A quest pickup can show a gold exclamation mark, and a usable lever can show an ivory hand. WoW selects one interaction target at a time.
 

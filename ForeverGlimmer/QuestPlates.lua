@@ -42,7 +42,7 @@ local function acquireMarker()
     marker:SetFrameStrata("MEDIUM")
     local image = marker:CreateTexture(nil, "ARTWORK")
     image:SetAllPoints()
-    image:SetTexture(ns.IconPath("quest"))
+    marker.image = image
     return marker
 end
 
@@ -57,6 +57,11 @@ end
 
 local function position(entry, plate)
     local marker = entry.marker
+    local style = ns.db.iconStyles.quest or "Original"
+    if marker.style ~= style then
+        marker.image:SetTexture(ns.IconPath("quest"))
+        marker.style = style
+    end
     local size = ns.GetIconSize("quest")
     local region, from, to, offset = ns.MarkerPlacement(plate, "questkill", marker, size, ns.GetIconHeight("quest"))
     if not region then return false end
