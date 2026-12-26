@@ -42,14 +42,14 @@ src = root / "ForeverGlimmer"
 modules = [
     "Treasures.lua", "Detection.lua", "Interaction.lua", "Placement.lua", "Sounds.lua", "Main.lua",
     "Panel.lua", "Options.lua",
-    "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestObjects.lua",
+    "Minimap.lua", "NativeIcon.lua", "QuestKills.lua", "QuestPlates.lua", "QuestSources.lua", "QuestObjects.lua",
 ]
 icons = [f"Art/{key}.tga" for key in ("quest", "interact", "herb", "ore", "treasure", "loot", "fish", "mail")]
 icons += [path.replace(".tga", suffix + ".tga") for path in icons for suffix in ("-badge", "-gem")]
 sounds = [f"Sounds/{kind}-{level}.ogg"
           for kind in ("herb", "ore", "treasure") for level in range(10, 101, 10)]
 files = {}
-for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", *modules, *icons, *sounds]:
+for name in ["ForeverGlimmer.toc", "README.md", "LICENSE", "QuestData-GPL.txt", "QuestData-NOTICE.md", *modules, *icons, *sounds]:
     source = root / "LICENSE" if name == "LICENSE" else src / name
     require(source.is_file() and source.resolve() == source, f"Missing or linked release file: {name}")
     files[name] = source.read_bytes()

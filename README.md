@@ -47,4 +47,8 @@ The bundled icons can be regenerated from `tools/GlimmerArt.cs`. To regenerate t
 
 ## License
 
+The combined 0.3.0 distribution is available under GPL-3.0. The original Glimmer components remain available separately under MIT.
+
+The imported lookup in ForeverGlimmer/QuestSources.lua is GPL-3.0. See [credits](ForeverGlimmer/QuestData-NOTICE.md) and [licence](ForeverGlimmer/QuestData-GPL.txt). Rebuild with `python tools/quest_sources.py PATH_TO_FOREVER_DB` using the revision in the credits.
+
 The addon, its original artwork and sounds, and its development tools are released under the [MIT License](LICENSE). World of Warcraft and its game artwork are the property of Blizzard Entertainment. Gameplay imagery in the screenshot gallery remains subject to its respective owners' rights.

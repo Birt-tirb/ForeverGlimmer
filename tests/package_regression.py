@@ -42,7 +42,7 @@ class PackageTests(unittest.TestCase):
         (self.addon / "Sounds" / "draft.ogg").write_bytes(b"draft")
         archive = self.build()
         with ZipFile(archive) as package:
-            self.assertEqual(len(package.namelist()), 70)
+            self.assertEqual(len(package.namelist()), 73)
             self.assertIn("ForeverGlimmer/Treasures.lua", package.namelist())
             self.assertIn("ForeverGlimmer/Art/mail.tga", package.namelist())
             for level in range(10, 101, 10):
@@ -57,7 +57,8 @@ class PackageTests(unittest.TestCase):
     def test_missing_sources_do_not_replace_a_good_build(self):
         archive = self.build()
         original = archive.read_bytes()
-        for name in ("Treasures.lua", "QuestKills.lua", "Sounds.lua", "Sounds/herb-10.ogg", "Sounds/ore-100.ogg",
+        for name in ("QuestSources.lua", "QuestData-GPL.txt", "QuestData-NOTICE.md",
+                     "Treasures.lua", "QuestKills.lua", "Sounds.lua", "Sounds/herb-10.ogg", "Sounds/ore-100.ogg",
                      "Sounds/treasure-60.ogg", "Art/loot.tga", "Art/mail.tga", "README.md", "../LICENSE"):
             with self.subTest(name=name):
                 source = self.addon / name

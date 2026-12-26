@@ -453,4 +453,54 @@ check("the plate label or a late tooltip can identify a chest with no GUID",func
     QA.advance(.5)
     verifyCategory("treasure")
 end)
+check("two different containers for the same item work without hovering",function()
+    local quest={questID=17,title="Supplies",objectives={objective("item","0/12 Supplies",0,12)}}
+    journal({quest})
+    selectObject(126049,nil)
+    verifyCategory("quest")
+    selectObject(128293,nil)
+    verifyCategory("quest")
+    quest.objectives[1]=objective("item","12/12 Supplies",12,12)
+    journal({quest})
+    assert(NS.Detect()~="quest")
+    quest.objectives[1]=objective("item","0/4 Supplies",0,4)
+    journal({quest})
+    assert(NS.Detect()~="quest")
+    journal({})
+    assert(NS.Detect()~="quest")
+end)
+check("a shared object remains marked for another unfinished quest",function()
+    local first={questID=28,title="First",objectives={objective("object","1/1 First",1,1)}}
+    local second={questID=29,title="Second",objectives={objective("object","0/1 Second",0,1)}}
+    journal({first,second})
+    selectObject(15885,nil)
+    verifyCategory("quest")
+    journal({first})
+    assert(NS.Detect()~="quest")
+end)
+check("complete catalogue resolves by ID and clears each finished objective",function()
+    local quests,links,unique,seen=0,0,0,{}
+    for id,slots in pairs(NS.QuestSources) do
+        quests=quests+1
+        for index,slot in pairs(slots) do
+            local goals={}
+            for j=1,index-1 do goals[j]=objective("monster","Other",0,1) end
+            local total=math.max(1,slot[2])
+            for _,have in ipairs({0,total}) do
+                goals[index]=objective(slot[1],"Example",have,total)
+                NS.ResetQuestObjects()
+                NS.CacheQuestObjects({questID=id},goals)
+                for j=3,#slot do
+                    local object=slot[j]
+                    assert(NS.MatchQuestObject(object,{})==(have==0),id.."/"..object)
+                    if have==0 then
+                        links=links+1
+                        if not seen[object] then unique=unique+1;seen[object]=true end
+                    end
+                end
+            end
+        end
+    end
+    assert(quests==329 and links==512 and unique==443)
+end)
 return count

@@ -62,12 +62,16 @@ local function objectiveLabel(value)
     return ns.QuestObjectCaptionKey(name or label), tonumber(have), tonumber(need)
 end
 
-local function isPickup(obj)
+local function pickupKind(obj)
     if restricted(obj.type) or restricted(obj.objectiveType) then return false end
     local kind = obj.type
-    if kind ~= nil then return kind == "item" or kind == "object" end
+    if kind ~= nil then
+        if kind == "item" or kind == "object" then return kind end
+        return
+    end
     local types = Enum and Enum.QuestObjectiveType or {}
-    return obj.objectiveType == (types.Item or 1) or obj.objectiveType == (types.GameObject or 2)
+    if obj.objectiveType == (types.Item or 1) then return "item" end
+    if obj.objectiveType == (types.GameObject or 2) then return "object" end
 end
 
 local function remaining(obj, textHave, textNeed)
@@ -79,15 +83,20 @@ local function remaining(obj, textHave, textNeed)
     if obj.finished == false then return true end
 end
 
+local activeSources = {}
 function ns.ResetQuestObjects()
+    activeSources = {}
     pickups, sourceState, felixLocalNames = {}, {}, {}
 end
 
 -- Share the NPC journal scan. Cache both item names and known world sources.
 function ns.CacheQuestObjects(info, objectives)
     local sources = ns.PickupSources[info.questID]
+    -- Hand-checked exceptions take precedence over imported slot ordering.
+    local slots = not sources and ns.QuestSources and ns.QuestSources[info.questID]
     for index, obj in ipairs(objectives) do
-        if not restricted(obj) and type(obj) == "table" and isPickup(obj) then
+        local kind = not restricted(obj) and type(obj) == "table" and pickupKind(obj)
+        if kind then
             local key, have, need = objectiveLabel(obj.text)
             local needed = remaining(obj, have, need)
             -- Keep finished objectives too. The same item can still be
@@ -96,6 +105,20 @@ function ns.CacheQuestObjects(info, objectives)
                 local states = pickups[key] or {}
                 pickups[key] = states
                 states[info.questID] = states[info.questID] or needed
+            end
+            local slot = slots and slots[index]
+            if slot and needed ~= nil and slot[1] == kind then
+                local count = obj.numRequired
+                if type(count) ~= "number" or count <= 0 then count = need end
+                if slot[2] == 0 or not count or slot[2] == count then
+                    local record = {quest=info.questID, needed=needed, states=pickups[key]}
+                    for j = 3, #slot do
+                        local id = slot[j]
+                        local records = activeSources[id] or {}
+                        records[#records+1] = record
+                        activeSources[id] = records
+                    end
+                end
             end
             if sources and needed ~= nil then
                 local source = (info.questID == felixQuest and felixNames[key]) or sources[index]
@@ -179,6 +202,21 @@ function ns.MatchQuestObject(id, hints, ...)
     end
     if knownQuest then return sourceResult(id, hints) end
     local resolved = false
+    local records = activeSources[id]
+    if records then
+        for _, record in ipairs(records) do
+            local rows = hints.pickupRows and hints.pickupRows[record.states]
+            if record.needed and (not rows or rows[record.quest] ~= false) then return true, true end
+        end
+        resolved = true
+        for quest in pairs(hints.openQuests or {}) do
+            local matched = false
+            for _, record in ipairs(records) do
+                if record.quest == quest then matched = true break end
+            end
+            if not matched then return true, true end
+        end
+    end
     for index = 1, select("#", ...) do
         local key = ns.QuestObjectCaptionKey(select(index, ...))
         if key then

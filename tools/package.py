@@ -28,6 +28,8 @@ for kind in ("herb", "ore", "treasure"):
         sound = f"Sounds/{kind}-{level}.ogg"
         sources[sound] = addon / sound
 sources["LICENSE"] = root / "LICENSE"
+for name in ("QuestData-GPL.txt", "QuestData-NOTICE.md"):
+    sources[name] = addon / name
 for source in sources.values():
     if not source.is_file() or source.resolve() != source or not source.stat().st_size:
         raise ValueError(f"Missing, linked or empty release file: {source.relative_to(root)}")

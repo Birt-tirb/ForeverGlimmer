@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 - 26 December 2026
+
+- Recognise quest objects on approach using 443 object IDs from Polestar and the existing Fallen Log correction.
+- Check each objective separately, including shared objects and items found in multiple containers. Ordinary loot sources are excluded from the imported list.
+
 ## 0.2.17 - 24 December 2026
 
 - Shimmerweed Baskets now show the quest marker on approach during The Perfect Stout. The marker clears when you have all six Shimmerweeds.
