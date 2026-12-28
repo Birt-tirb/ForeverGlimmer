@@ -250,6 +250,26 @@ check("kill credit from a second independent quest keeps the same NPC marked",fu
     q.setJournal({winter,camp}); refresh(); assert(not markerFor(first))
     wolf.finished=false; first.lines=lines(winter,wolf.text); refresh()
 end)
+check("Bugged marks both Valanaar Skyhopper candidates without tooltip until 8/8",function()
+    local goal=objective("monster","Enchanted Skyhopper slain: 7/8",7,8)
+    local bug={questID=93949,title="Bugged",objectives={goal}}
+    local hopper=q.add("nameplate31",251727,"Skyhopper",{})
+    local other=q.add("nameplate32",251314,"Skyhopper",{})
+    hopper.noTooltip=true; other.noTooltip=true
+    hopper.related=false; other.related=false
+    q.setJournal({bug,camp}); refresh()
+    QA.fire("NAME_PLATE_UNIT_ADDED","nameplate31"); QA.fire("NAME_PLATE_UNIT_ADDED","nameplate32")
+    assert(markerFor(hopper) and markerFor(other) and markerFor(troll))
+    hopper.noTooltip=false; hopper.lines=lines(bug,"8/8 Enchanted Skyhopper slain")
+    assert(not match("nameplate31"))
+    other.dead=true; assert(not match("nameplate32")); other.dead=false
+    hopper.noTooltip=true
+    goal.numFulfilled=8; refresh()
+    assert(not markerFor(hopper) and not markerFor(other))
+    goal.numFulfilled=0; q.setJournal({winter,camp}); refresh()
+    assert(not match("nameplate31") and not match("nameplate32"))
+    QA.fire("NAME_PLATE_UNIT_REMOVED","nameplate31"); QA.fire("NAME_PLATE_UNIT_REMOVED","nameplate32")
+end)
 check("Feathers for Binding identifies only the confirmed Shriekling when its tooltip is empty",function()
     local feathers=objective("item","Pristine Shriekling Feather: 19/20",19,20)
     local feathersQuest={questID=94486,title="Feathers for Binding",objectives={feathers}}

@@ -7,6 +7,9 @@ local requested = {}
 -- (item 265140), dropped by Shadowgale Shrieklings (creature 256092).
 local featherQuest = 94486
 local needsFeathers = false
+-- Bugged uses a different objective name for the two Valanaar Skyhoppers.
+local buggedQuest = 93949
+local needsSkyhoppers = false
 
 local function restricted(value)
     return (issecretvalue and issecretvalue(value))
@@ -132,6 +135,11 @@ local function cacheQuest(info, fromTooltip)
             local isItem = (kind == "item" or (kind == nil and exact == item))
                 and (exact == nil or exact == item)
             local key, complete = objectiveKey(obj.text)
+            if id == buggedQuest and slot == 1 and isKill and obj.numRequired == 8 and not complete
+                and (obj.finished == false or (type(obj.numFulfilled) == "number" and obj.numFulfilled >= 0)) then
+                needsSkyhoppers = true
+                if key then matches[key] = true end
+            end
             if id == featherQuest and slot == 1 and isItem and obj.numRequired == 20 and not complete
                 and (obj.finished == false or (type(obj.numFulfilled) == "number" and obj.numFulfilled >= 0)) then
                 needsFeathers = true
@@ -149,7 +157,8 @@ local function cacheQuest(info, fromTooltip)
             end
         end
     end
-    if next(matches) or (id == featherQuest and needsFeathers) then byID[id] = matches end
+    if next(matches) or (id == featherQuest and needsFeathers)
+        or (id == buggedQuest and needsSkyhoppers) then byID[id] = matches end
     local title = plain(info.title)
     if title then
         -- Duplicate localized titles must be resolved by the actual quest ID.
@@ -162,6 +171,7 @@ function ns.RefreshQuestKills()
     ns.ResetQuestObjects()
     incompleteLog = false
     needsFeathers = false
+    needsSkyhoppers = false
     local log = C_QuestLog
     if not log or not log.GetNumQuestLogEntries then return end
     for id in pairs(requested) do
@@ -263,10 +273,13 @@ end
 
 local function matchesObjective(unit)
     local knownObjectives
-    if needsFeathers then
+    if needsFeathers or needsSkyhoppers then
         local guid = read(UnitGUID, unit)
-        if type(guid) == "string" and guid:match("^Creature%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-256092%-") then
+        local npc = type(guid) == "string" and guid:match("^Creature%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-(%d+)%-")
+        if needsFeathers and npc == "256092" then
             knownObjectives = byID[featherQuest]
+        elseif needsSkyhoppers and (npc == "251727" or npc == "251314") then
+            knownObjectives = byID[buggedQuest]
         end
     end
     local info = read(C_TooltipInfo and C_TooltipInfo.GetUnit, unit)

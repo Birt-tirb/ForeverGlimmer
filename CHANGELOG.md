@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - 28 December 2026
+
+- Bugged now marks both local Skyhopper variants in Valanaar before mouseover. Only enchanted kills count. Markers clear at 8/8.
+
 ## 0.3.0 - 26 December 2026
 
 - Recognise quest objects on approach using 443 object IDs from Polestar and the existing Fallen Log correction.
