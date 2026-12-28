@@ -230,8 +230,18 @@ local function createPlacementEditor()
     end)
 end
 
+local help, warning, repair
+function ns.RefreshInteractionWarning()
+    if not repair then return end
+    local off = ns.InteractionDisabled()
+    help:SetShown(not off)
+    warning:SetShown(off)
+    repair:SetShown(off)
+end
+
 function ns.RefreshPanel()
     if not panel then return end
+    ns.RefreshInteractionWarning()
     master:SetText(ns.db.enabled and "Markers on" or "Markers off")
     master:SetTextColor(0.75, ns.db.enabled and 0.88 or 0.68, 0.66)
     local summary = ns.GetNativeIconSummary()
@@ -314,7 +324,13 @@ function ns.OpenPanel()
     rule:SetHeight(2)
     rule:SetColorTexture(0.77, 0.64, 0.39, 1)
     label(panel, "GameFontNormalLarge", "Forever Glimmer", "TOPLEFT", 20, -20)
-    label(panel, "GameFontHighlightSmall", "Toggle a category, or click Edit for its size, height and WoW icon.", "TOPLEFT", 20, -59)
+    help = label(panel, "GameFontHighlightSmall", "Toggle a category, or click Edit for its size, height and WoW icon.", "TOPLEFT", 20, -59)
+    warning = label(panel, "GameFontNormal", "Interaction targeting is off", "TOPLEFT", 20, -58)
+    warning:SetTextColor(1, 0.68, 0.3)
+    repair = flatButton(panel, 192, 26, "ForeverGlimmerRepairButton")
+    repair:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -22, -49)
+    label(repair, "GameFontHighlightSmall", "Repair Interaction Settings", "CENTER", 0, 0)
+    repair:SetScript("OnClick", ns.RepairFromPanel)
     local toggle = flatButton(panel, 84, 26)
     toggle:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -48, -16)
     master = label(toggle, "GameFontHighlightSmall", "", "CENTER", 0, 0)

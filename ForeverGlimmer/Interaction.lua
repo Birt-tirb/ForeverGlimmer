@@ -4,8 +4,9 @@ local _, ns = ...
 local interactionRange = "SoftTargetInteractRange"
 local objectPlateRange = "nameplateGameObjectMaxDistance"
 local interactPlate = { name = "SoftTargetNameplateInteract", value = "1" }
+local targeting = { name = "SoftTargetInteract", value = "3" }
 local settings = {
-    { name = "SoftTargetInteract", value = "3" },
+    targeting,
     { name = "SoftTargetIconGameObject", value = "1" },
     { name = interactionRange, value = "60", minimum = true },
     { name = objectPlateRange, value = "60", minimum = true },
@@ -73,6 +74,23 @@ local function savedSettings()
         ForeverGlimmerDB.interactionCVars = {}
     end
     return ForeverGlimmerDB.interactionCVars
+end
+
+function ns.InteractionDisabled()
+    return requested == true and tonumber(readSetting(targeting.name)) == 0
+end
+
+function ns.RepairInteraction()
+    if InCombatLockdown() then return "Leave combat before repairing interaction targeting." end
+    if not ns.InteractionDisabled() then return "Interaction targeting is no longer off. Nothing changed." end
+    local records = savedSettings()
+    if not records then return "Settings unavailable. Try again after login." end
+    -- Explicit consent applies only to targeting. Preserve other overrides.
+    applySetting(records, targeting, "0")
+    if not sameValue(readSetting(targeting.name), targeting.value) then
+        return "Could not verify the repair. Check Enable Interact Key in WoW settings."
+    end
+    return "Interaction targeting restored.", true
 end
 
 local function reconcileSetting(records, setting, wanted)

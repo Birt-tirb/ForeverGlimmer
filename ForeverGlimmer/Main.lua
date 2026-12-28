@@ -344,9 +344,22 @@ local function updateSettings()
     if ns.RefreshPanel then ns.RefreshPanel() end
 end
 
+local warned = false
+local function checkInteraction()
+    local off = ns.InteractionDisabled()
+    if off and not warned and loggedIn and inWorld and not InCombatLockdown() then
+        print("|cffd7b875Forever Glimmer|r  Interaction targeting is off. Object markers may be missing. Type /fglow and click Repair Interaction Settings.")
+        warned = true
+    elseif not off then
+        warned = false
+    end
+    if ns.RefreshInteractionWarning then ns.RefreshInteractionWarning() end
+end
+
 function ns.SetEnabled(enabled)
     ns.db.enabled = enabled == true
     ns.SetInteractionEnabled(ns.db.enabled)
+    checkInteraction()
     refreshTarget()
     ns.RefreshQuestPlates()
     if ns.RefreshPanel then ns.RefreshPanel() end
@@ -405,6 +418,13 @@ end
 
 local function say(message)
     print("|cffd7b875Forever Glimmer|r  " .. message)
+end
+
+function ns.RepairFromPanel()
+    local message, restored = ns.RepairInteraction()
+    say(message)
+    checkInteraction()
+    if restored then refreshTarget() end
 end
 
 SLASH_FOREVERGLIMMER1 = "/fglow"
@@ -466,6 +486,9 @@ events:SetScript("OnEvent", function(self, event, unit)
         ns.RegisterOptions()
         ns.RegisterMinimap()
         refreshTarget()
+    elseif event == "CVAR_UPDATE" then
+        if loggedIn and not (issecretvalue and issecretvalue(unit)) and type(unit) == "string"
+            and unit:lower() == "softtargetinteract" then checkInteraction() end
     elseif event == "PLAYER_LOGOUT" then
         loggedIn, inWorld = false, false
         self:SetScript("OnUpdate", nil)
@@ -479,9 +502,11 @@ events:SetScript("OnEvent", function(self, event, unit)
     elseif event == "PLAYER_REGEN_ENABLED" then
         ns.RecoverNativeIcon()
         ns.ApplyDeferredInteraction()
+        checkInteraction()
         refreshTarget()
     elseif event == "PLAYER_ENTERING_WORLD" then
         inWorld = true
+        checkInteraction()
         refreshTarget()
     elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
         -- Without a GUID two consecutive objects may look identical. Keep
@@ -518,7 +543,7 @@ for _, event in ipairs({
     "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD",
     "PLAYER_LEAVING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
     "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
-    "UNIT_NAME_UPDATE", "QUEST_LOG_UPDATE", "LOOT_CLOSED",
+    "UNIT_NAME_UPDATE", "QUEST_LOG_UPDATE", "LOOT_CLOSED", "CVAR_UPDATE",
     "UPDATE_PENDING_MAIL", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED",
 }) do
     events:RegisterEvent(event)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 - 28 December 2026
+
+- Warn once when interaction targeting is off and object markers may be missing. Open /fglow and click Repair Interaction Settings outside combat to restore targeting without changing other settings.
+
 ## 0.3.1 - 28 December 2026
 
 - Bugged now marks both local Skyhopper variants in Valanaar before mouseover. Only enchanted kills count. Markers clear at 8/8.
