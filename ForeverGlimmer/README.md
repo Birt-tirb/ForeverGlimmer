@@ -1,12 +1,12 @@
 # Forever Glimmer
 
-Version 0.3.2 for World of Warcraft: Forever 1.60.1 (interface 16001).
+Version 0.3.3 for World of Warcraft: Forever 1.60.1 (interface 16001).
 
 If interaction targeting is off, Glimmer warns you in chat. Open /fglow outside combat and click **Repair Interaction Settings** to enable interaction targeting for all input methods. This leaves friendly nameplates and other overrides alone.
 
 Glimmer checks the selected object's ID against unfinished journal objectives. This can reveal the gold **!** before mouseover even when a container has a different name from its contents. If WoW withholds the ID and other hints, the hand may remain until hover.
 
-The combined Forever Glimmer 0.3.2 package is distributed under GPL-3.0. QuestSources.lua uses Polestar Guides forever-db 2026.12.1. See QuestData-NOTICE.md and QuestData-GPL.txt. The original Glimmer code and artwork remain separately available under MIT (LICENSE).
+The combined Forever Glimmer 0.3.3 package is distributed under GPL-3.0. QuestSources.lua uses Polestar Guides forever-db 2026.12.1. See QuestData-NOTICE.md and QuestData-GPL.txt. The original Glimmer code and artwork remain separately available under MIT (LICENSE).
 
 Source and lookup generator: https://github.com/Birt-tirb/ForeverGlimmer
 

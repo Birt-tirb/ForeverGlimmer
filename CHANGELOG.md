@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 - 31 December 2026
+
+- Catching Wind now shows the quest marker over Windstone Formations before mouseover, even when WoW reports monster credit. The marker clears at 6/6 or if you abandon the quest.
+- Includes the interaction warning and Repair Interaction Settings button from 0.3.2. If targeting is off, open /fglow outside combat to restore it.
+
 ## 0.3.2 - 28 December 2026
 
 - Warn once when interaction targeting is off and object markers may be missing. Open /fglow and click Repair Interaction Settings outside combat to restore targeting without changing other settings.

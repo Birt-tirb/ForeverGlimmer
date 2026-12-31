@@ -1,10 +1,12 @@
 local _, ns = ...
+local catchingWind, windstone = 92840, 697118
 local felixQuest = 3361
 local warmthQuest, fallenLog = 99159, 694934
 local stoutQuest, shimmerBasket = 315, 276
 -- GameObject templates in journal objective order, not inventory item IDs.
 -- A Fallen Log provides Mostly Dry Firewood (286339) in Finding Warmth.
 ns.PickupSources = {
+    [catchingWind] = { windstone },
     [felixQuest] = { 148499, 178084, 178085 },
     [warmthQuest] = { fallenLog },
     [stoutQuest] = { shimmerBasket },
@@ -96,6 +98,12 @@ function ns.CacheQuestObjects(info, objectives)
     local slots = not sources and ns.QuestSources and ns.QuestSources[info.questID]
     for index, obj in ipairs(objectives) do
         local kind = not restricted(obj) and type(obj) == "table" and pickupKind(obj)
+        -- Catching Wind grants monster credit for using a formation.
+        if info.questID == catchingWind and index == 1 and not restricted(obj)
+            and type(obj) == "table" and not restricted(obj.type) and not restricted(obj.objectiveType)
+            and not restricted(obj.numRequired) and obj.numRequired == 6 then
+            kind = "object"
+        end
         if kind then
             local key, have, need = objectiveLabel(obj.text)
             local needed = remaining(obj, have, need)
@@ -221,6 +229,7 @@ function ns.MatchQuestObject(id, hints, ...)
         local key = ns.QuestObjectCaptionKey(select(index, ...))
         if key then
             local source = felixNames[key] or felixLocalNames[key]
+            if not id and key == "windstone formation" and sourceState[windstone] then source = windstone end
             if not id and key == "fallen log" and sourceState[fallenLog] then source = fallenLog end
             if not id and key == "shimmerweed basket" and sourceState[shimmerBasket] then source = shimmerBasket end
             if source then return sourceResult(source, hints) end
