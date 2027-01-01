@@ -193,6 +193,16 @@ local function refreshJournal()
     refreshAll()
 end
 
+function ns.QueueQuestRefresh()
+    if not inWorld or journalQueued then return end
+    if not ns.db or not ns.db.enabled then
+        journalDirty = true
+        return
+    end
+    journalQueued = true
+    C_Timer.After(0, refreshJournal)
+end
+
 -- Settings changes such as dragging the size slider can occur every frame.
 -- Only an enable transition needs to rediscover and reclassify nearby NPCs.
 function ns.RefreshQuestPlates()
@@ -253,14 +263,9 @@ events:SetScript("OnEvent", function(_, event, unit, success)
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         if inWorld then refreshAll() end
     elseif inWorld and not journalQueued then
-        if not ns.db or not ns.db.enabled then
-            journalDirty = true
-            return
-        end
         if event == "QUEST_DATA_LOAD_RESULT" and
             (public(success) ~= true or not ns.QuestKillDataPending(public(unit))) then return end
-        journalQueued = true
-        C_Timer.After(0, refreshJournal)
+        ns.QueueQuestRefresh()
     end
 end)
 

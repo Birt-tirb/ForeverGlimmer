@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4 - 1 January 2027
+
+- Quest object markers now work with collapsed quest log headings across 326 imported quests. Both Skyhopper variants stay marked for Bugged while you still need enchanted kills.
+- If quest data fails to load, Glimmer retries after three seconds and again six seconds later. Retries stop when the data arrives or the quest leaves your journal.
+
 ## 0.3.3 - 31 December 2026
 
 - Catching Wind now shows the quest marker over Windstone Formations before mouseover, even when WoW reports monster credit. The marker clears at 6/6 or if you abandon the quest.

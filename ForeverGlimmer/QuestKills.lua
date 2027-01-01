@@ -96,6 +96,24 @@ local function incomplete(done, have, need)
     return not done and not (type(need) == "number" and need > 0 and type(have) == "number" and have >= need)
 end
 
+-- Bound retries per missing quest, even when no load result arrives.
+local delays = {3, 6}
+local function requestData(log, id)
+    local previous = requested[id]
+    if not log.RequestLoadQuestByID or (previous and not previous.ready) then return end
+    local ticket = {attempt = previous and previous.attempt + 1 or 1}
+    requested[id] = ticket
+    local delay = delays[ticket.attempt]
+    if delay then
+        C_Timer.After(delay, function()
+            if requested[id] ~= ticket or not pendingData[id] then return end
+            ticket.ready = true
+            ns.QueueQuestRefresh()
+        end)
+    end
+    pcall(log.RequestLoadQuestByID, id)
+end
+
 local function cacheQuest(info, fromTooltip)
     local id = info.questID
     if restricted(id) or type(id) ~= "number" or id <= 0 then return end
@@ -115,12 +133,10 @@ local function cacheQuest(info, fromTooltip)
         incompleteLog = true
         pendingData[id] = true
         checked[id] = fromTooltip == true
-        if log.RequestLoadQuestByID and not requested[id] then
-            requested[id] = true
-            pcall(log.RequestLoadQuestByID, id)
-        end
+        requestData(log, id)
         return
     end
+    requested[id] = nil
     pendingData[id] = nil
     ns.CacheQuestObjects(info, objectives)
     local types = Enum and Enum.QuestObjectiveType or {}
@@ -195,7 +211,12 @@ function ns.RefreshQuestKills()
             if not checked[id] and read(log.IsOnQuest, id) == true then cacheQuest({questID=id}, true) end
         end
         cacheCollapsedQuest(featherQuest)
+        cacheCollapsedQuest(buggedQuest)
         for id in pairs(ns.PickupSources) do cacheCollapsedQuest(id) end
+        -- Check membership only during an incomplete journal scan, never per plate.
+        for id in pairs(ns.QuestSources or {}) do
+            if not ns.PickupSources[id] then cacheCollapsedQuest(id) end
+        end
     end
 end
 

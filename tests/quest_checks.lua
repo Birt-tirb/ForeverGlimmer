@@ -159,6 +159,23 @@ check("delayed objective data can add a marker without reacquiring its nameplate
     assert(markerFor(troll) and requests==1)
     C_QuestLog.RequestLoadQuestByID=nil
 end)
+check("failed load retries with backoff, recovers and stops when abandoned",function()
+    local saved, requests=camp.objectives,0
+    C_QuestLog.RequestLoadQuestByID=function(id)
+        if id==camp.questID then requests=requests+1 end
+    end
+    camp.objectives=nil; refresh()
+    QA.fire("QUEST_DATA_LOAD_RESULT",camp.questID,false)
+    QA.advance(2.2); assert(requests==2,"missing retry")
+    camp.objectives=saved; QA.fire("QUEST_DATA_LOAD_RESULT",camp.questID,true)
+    QA.advance(6); assert(markerFor(troll) and requests==2)
+    camp.objectives=nil; refresh(); QA.advance(15); assert(requests==5,"unbounded retries")
+    q.setJournal({winter}); refresh()
+    q.setJournal({winter,camp}); refresh(); assert(requests==6)
+    q.setJournal({winter}); refresh(); QA.advance(8); assert(requests==6)
+    C_QuestLog.RequestLoadQuestByID=nil
+    camp.objectives=saved; q.setJournal({winter,camp}); refresh()
+end)
 check("failed, finished and abandoned quests never donate stale kill credit",function()
     for _,state in ipairs({"failed","complete"}) do
         winter[state]=true; refresh()
@@ -260,6 +277,11 @@ check("Bugged marks both Valanaar Skyhopper candidates without tooltip until 8/8
     q.setJournal({bug,camp}); refresh()
     QA.fire("NAME_PLATE_UNIT_ADDED","nameplate31"); QA.fire("NAME_PLATE_UNIT_ADDED","nameplate32")
     assert(markerFor(hopper) and markerFor(other) and markerFor(troll))
+    q.totalQuests,q.collapsed=2,{[93949]=bug}
+    q.setJournal({camp}); refresh()
+    assert(markerFor(hopper) and markerFor(other),"collapsed Bugged")
+    q.totalQuests,q.collapsed=nil,nil
+    q.setJournal({bug,camp}); refresh()
     hopper.noTooltip=false; hopper.lines=lines(bug,"8/8 Enchanted Skyhopper slain")
     assert(not match("nameplate31"))
     other.dead=true; assert(not match("nameplate32")); other.dead=false

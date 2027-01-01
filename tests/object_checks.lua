@@ -492,6 +492,29 @@ check("a shared object remains marked for another unfinished quest",function()
     journal({first})
     assert(NS.Detect()~="quest")
 end)
+check("collapsed journal retains imported objects without a tooltip",function()
+    local tested=0
+    q.setJournal({{isHeader=true}})
+    q.totalQuests=1
+    for id,slots in pairs(NS.QuestSources) do
+        if not NS.PickupSources[id] then
+            local goals={}
+            for index,slot in pairs(slots) do
+                for j=1,index-1 do goals[j]=goals[j] or objective("monster","Other",0,1) end
+                goals[index]=objective(slot[1],"Example",0,math.max(1,slot[2]))
+            end
+            q.collapsed={[id]={questID=id,objectives=goals}}
+            NS.RefreshQuestKills()
+            for _,slot in pairs(slots) do
+                for j=3,#slot do assert(NS.MatchQuestObject(slot[j],{}),id.."/"..slot[j]) end
+            end
+            tested=tested+1
+        end
+    end
+    assert(tested==326)
+    q.totalQuests,q.collapsed=nil,nil
+    journal(listed)
+end)
 check("complete catalogue resolves by ID and clears each finished objective",function()
     local quests,links,unique,seen=0,0,0,{}
     for id,slots in pairs(NS.QuestSources) do
